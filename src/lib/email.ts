@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { SITE } from "@/data/site";
 
 /**
  * Transactional email via Resend. Best-effort by design: a failed send never
@@ -21,7 +22,14 @@ async function send(to: string, subject: string, html: string): Promise<boolean>
   const c = mailer();
   if (!c || !to) return false;
   try {
-    const { error } = await c.emails.send({ from: from(), to, subject, html });
+    const { error } = await c.emails.send({
+      from: from(),
+      to,
+      // Replies land in the clinic's existing IONOS mailbox.
+      replyTo: SITE.email,
+      subject,
+      html,
+    });
     return !error;
   } catch {
     return false;

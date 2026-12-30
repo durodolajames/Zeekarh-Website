@@ -43,6 +43,7 @@ const MIGRATIONS = [
   "0003_grants.sql",
   "0004_availability.sql",
   "0005_clients_integrity.sql",
+  "0006_merge_clients.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));
@@ -139,6 +140,33 @@ const badPhone = await asServer("insert into clients (full_name, phone) values (
 check("garbage phone rejected by the E.164 check", !badPhone.ok, badPhone.message);
 const lowered = await asServer("insert into clients (full_name, phone, email) values ('Lower', '+447700900002', '  MiXeD@Example.COM ') returning email");
 eq("email stored lowercased and trimmed", lowered.rows?.[0]?.email, "mixed@example.com");
+
+// ── Client merge (0006) ─────────────────────────────────────────────────────
+const dupA = (await asServer("insert into clients (full_name, phone) values ('Dup A', '+447700900003') returning id")).rows[0].id;
+const dupB = (await asServer("insert into clients (full_name, phone, email) values ('Dup B', '+447700900004', 'keep@example.com') returning id")).rows[0].id;
+await asServer(
+  "insert into bookings (reference, client_id, service_id, scheduled_at, duration_minutes, total_pence, status) values ('ZK-MA', $1, (select id from services limit 1), '2027-02-01T19:00:00+00', 45, 7000, 'confirmed')",
+  [dupA]
+);
+// Give the test role the same EXECUTE the `authenticated` role gets on Supabase,
+// so the in-function owner guard is what gets exercised.
+await db.exec("grant execute on function public.merge_clients(uuid, uuid) to app_user");
+const deniedMerge = await asUser(clientId, "select merge_clients($1, $2)", [dupA, dupB]);
+check("non-owner cannot merge clients", !deniedMerge.ok && /owner/i.test(deniedMerge.message), deniedMerge.message);
+await db.query("select set_config('zk.uid', $1, false)", [ownerId]);
+const mergedRows = await db.query("select merge_clients($1, $2) as surviving", [dupA, dupB]);
+await db.query("select set_config('zk.uid', '', false)");
+const merged = { ok: true, rows: [mergedRows.rows[0]] };
+if (!merged.rows[0]) {
+  // Fall through: surface the error instead of silently passing.
+  check("merge returns the survivor", false, "no row returned");
+} else {
+  eq("merge returns the survivor", merged.rows[0].surviving, dupB);
+  eq("bookings moved to the survivor", await scalar("select count(*) from bookings where client_id = $1", [dupB]), 1);
+  eq("duplicate soft-deleted", await scalar("select count(*) from clients where id = $1 and deleted_at is not null", [dupA]), 1);
+  const reuse = await asServer("insert into clients (full_name, phone) values ('Reuse', '+447700900003') returning id");
+  check("a merged client's phone becomes reusable", reuse.ok, reuse.message);
+}
 
 const mkBooking = (ref, client, at, mins = 60) =>
   asServer(

@@ -32,10 +32,10 @@ await db.exec("create role anon nologin");
 await db.exec("create role authenticated nologin");
 await db.exec("create role service_role nologin");
 
-for (const file of ["0001_schema.sql", "0002_seed.sql", "0003_grants.sql", "0004_availability.sql", "0005_clients_integrity.sql"]) {
+for (const file of ["0001_schema.sql", "0002_seed.sql", "0003_grants.sql", "0004_availability.sql", "0005_clients_integrity.sql", "0006_merge_clients.sql"]) {
   await db.exec(read(file));
 }
-check("all five migration files run", true);
+check("all six migration files run", true);
 
 const q = (text, params = []) => db.query(text, params);
 const scalar = async (text, params = []) => Object.values((await q(text, params)).rows[0])[0];

@@ -1,0 +1,127 @@
+/* Owner admin — plain utility styling, same palette as the site. */
+
+.admin-shell { min-height: 100vh; background: #f6f1e7; }
+.admin-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #1a2e1c; padding: 0.9rem 1.5rem;
+}
+.admin-brand { color: #F5DEC8; font-family: var(--font-playfair, 'Playfair Display'), serif; font-size: 1.05rem; }
+.admin-brand em { font-style: italic; color: rgba(245,222,200,0.7); }
+.admin-nav { display: flex; gap: 1.2rem; }
+.admin-nav a {
+  color: rgba(245,222,200,0.75); text-decoration: none;
+  font-size: 0.65rem; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.admin-nav a:hover { color: #fff; }
+
+.admin-main { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.2rem 4rem; }
+.admin-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.6rem; }
+.admin-head h1 {
+  font-family: var(--font-playfair, 'Playfair Display'), serif; font-style: italic;
+  font-weight: 400; font-size: 1.6rem; color: #1a2e1c; margin: 0;
+}
+
+.admin-logout, .admin-mini, .admin-linklike {
+  font-family: inherit; font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase;
+  background: none; border: 1px solid rgba(26,46,28,0.25); border-radius: 100px;
+  color: #1a2e1c; padding: 0.45rem 0.9rem; cursor: pointer;
+}
+.admin-mini:hover:not(:disabled), .admin-logout:hover, .admin-linklike:hover { border-color: #3D7A45; color: #3D7A45; }
+.admin-linklike { border: none; text-decoration: underline; padding: 0; }
+.admin-mini:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; margin-bottom: 2rem; }
+.admin-stat {
+  background: #fffdf8; border: 1px solid rgba(26,46,28,0.08); border-radius: 14px;
+  padding: 1rem 1.1rem;
+}
+.admin-stat-num {
+  font-family: var(--font-playfair, 'Playfair Display'), serif;
+  font-size: 1.7rem; color: #1a2e1c; margin: 0 0 0.2rem;
+}
+.admin-stat-label {
+  font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(26,46,28,0.45); margin: 0;
+}
+
+.admin-block { margin-bottom: 2.4rem; }
+.admin-block h2 {
+  font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(61,122,69,0.7); font-weight: 500; margin: 0 0 0.8rem;
+}
+
+.admin-table { width: 100%; border-collapse: collapse; background: #fffdf8; border-radius: 12px; overflow: hidden; }
+.admin-table th {
+  text-align: left; font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: rgba(26,46,28,0.45); font-weight: 400;
+  padding: 0.65rem 0.8rem; border-bottom: 1px solid rgba(26,46,28,0.1);
+}
+.admin-table td { padding: 0.65rem 0.8rem; font-size: 0.85rem; color: #1a2e1c; border-bottom: 1px solid rgba(26,46,28,0.05); }
+.admin-sub { display: block; font-size: 0.65rem; color: rgba(26,46,28,0.45); }
+
+.admin-pill {
+  font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.25rem 0.6rem; border-radius: 100px;
+  background: rgba(26,46,28,0.06); color: rgba(26,46,28,0.6);
+}
+.admin-pill.confirmed, .admin-pill.paid_in_full { background: rgba(61,122,69,0.14); color: #3D7A45; }
+.admin-pill.pending_payment, .admin-pill.unpaid { background: rgba(176,124,0,0.14); color: #8a6a00; }
+.admin-pill.deposit_paid { background: rgba(61,122,69,0.1); color: #3D7A45; }
+.admin-pill.cancelled, .admin-pill.refunded { background: rgba(138,59,46,0.1); color: #8a3b2e; }
+.admin-pill.completed { background: rgba(26,46,28,0.1); color: #1a2e1c; }
+
+.admin-empty { font-size: 0.82rem; color: rgba(26,46,28,0.45); font-weight: 300; }
+
+/* Login */
+.admin-login {
+  max-width: 360px; margin: 12vh auto 0;
+  background: #fffdf8; border: 1px solid rgba(26,46,28,0.08); border-radius: 16px;
+  padding: 2rem 1.8rem 2.2rem;
+}
+.admin-login h1 {
+  font-family: var(--font-playfair, 'Playfair Display'), serif; font-style: italic;
+  font-weight: 400; font-size: 1.5rem; color: #1a2e1c; margin: 0 0 1.4rem;
+}
+.admin-login label { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+.admin-login label span {
+  font-size: 0.58rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(26,46,28,0.45);
+}
+.admin-login input {
+  font-family: inherit; font-size: 0.9rem; color: #1a2e1c;
+  border: 1px solid rgba(26,46,28,0.18); border-radius: 10px; padding: 0.7rem 0.9rem; outline: none;
+}
+.admin-login input:focus { border-color: #3D7A45; }
+.admin-login button {
+  font-family: inherit; font-size: 0.65rem; letter-spacing: 0.16em; text-transform: uppercase;
+  background: #3D7A45; color: #fff; border: none; border-radius: 100px;
+  padding: 0.8rem 1.6rem; cursor: pointer; margin-top: 0.4rem;
+}
+.admin-login button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.admin-error {
+  color: #8a3b2e; background: rgba(138,59,46,0.07); border-radius: 10px;
+  padding: 0.65rem 0.9rem; font-size: 0.8rem; margin: 0.6rem 0;
+}
+.admin-ok {
+  color: #3D7A45; background: rgba(61,122,69,0.08); border-radius: 10px;
+  padding: 0.65rem 0.9rem; font-size: 0.8rem; margin: 0.6rem 0;
+}
+
+/* Clients */
+.admin-clients { margin-top: 0.4rem; }
+.admin-search { display: flex; gap: 0.6rem; margin-bottom: 1.2rem; }
+.admin-search input {
+  flex: 1; font-family: inherit; font-size: 0.9rem; color: #1a2e1c;
+  border: 1px solid rgba(26,46,28,0.18); border-radius: 10px; padding: 0.65rem 0.9rem; outline: none;
+}
+.admin-search input:focus { border-color: #3D7A45; }
+.admin-search button {
+  font-family: inherit; font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase;
+  background: #3D7A45; color: #fff; border: none; border-radius: 100px; padding: 0.65rem 1.3rem; cursor: pointer;
+}
+.admin-search button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .admin-main { padding: 1.8rem 1rem 3rem; }
+  .admin-table th:nth-child(3), .admin-table td:nth-child(3) { display: none; }
+}
