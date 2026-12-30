@@ -1,5 +1,5 @@
 ---
-title: Post-Peel Aftercare: What To Do in the First 72 Hours
+title: "Post-Peel Aftercare: What To Do in the First 72 Hours"
 category: Treatments
 date: June 2026
 publishedAt: 2026-06-18

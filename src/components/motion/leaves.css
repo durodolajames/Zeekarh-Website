@@ -1,0 +1,7 @@
+@keyframes leafRise {
+  0%   { transform: translateY(0px) translateX(0) rotate(var(--r0)) scale(1); opacity: 0; }
+  8%   { opacity: var(--op); }
+  50%  { transform: translateY(var(--half)) translateX(var(--sx)) rotate(var(--r1)) scale(0.95); opacity: var(--op); }
+  92%  { opacity: var(--op); }
+  100% { transform: translateY(var(--full)) translateX(0) rotate(var(--r2)) scale(0.85); opacity: 0; }
+}

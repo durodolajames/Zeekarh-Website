@@ -1,0 +1,93 @@
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font-montserrat, 'Montserrat'), sans-serif; background: #F5DEC8; overflow-x: hidden; }
+
+  ::selection { background: #3D7A45; color: white; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #F5DEC8; }
+  ::-webkit-scrollbar-thumb { background: #3D7A45; border-radius: 2px; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes slideRight {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  @keyframes pulse-ring {
+    0%   { transform: scale(0.95); opacity: 0.6; }
+    50%  { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.6; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-12px); }
+  }
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position: 200% center; }
+  }
+  @keyframes leafDrift {
+    0%   { transform: translate3d(0, 0, 0) rotate(-16deg) scale(1); }
+    50%  { transform: translate3d(14px, -18px, 0) rotate(-11deg) scale(1.04); }
+    100% { transform: translate3d(0, 0, 0) rotate(-16deg) scale(1); }
+  }
+  @keyframes leafDriftAlt {
+    0%   { transform: translate3d(0, 0, 0) rotate(18deg) scale(1); }
+    50%  { transform: translate3d(-12px, 16px, 0) rotate(24deg) scale(0.96); }
+    100% { transform: translate3d(0, 0, 0) rotate(18deg) scale(1); }
+  }
+
+  .fade-up { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+  .fade-up.d1 { transition-delay: 0.1s; }
+  .fade-up.d2 { transition-delay: 0.2s; }
+  .fade-up.d3 { transition-delay: 0.3s; }
+  .fade-up.d4 { transition-delay: 0.4s; }
+  .fade-up.d5 { transition-delay: 0.5s; }
+/* ─── Port additions (not part of the original Vite site) ───────────────── */
+
+/* Decorative ring shared by the home hero, services/blog heroes and the
+   editorial (legal) pages. Lived inside HomePage's style block before, so it
+   was unstyled on every direct load except the home page. */
+.hero-bg-circle {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(61,122,69,0.12);
+  pointer-events: none;
+}
+
+/* Nav items, cards and CTAs were <button onClick>; they are real links now,
+   so they need the anchor reset to keep their pill styling. */
+.nav-links-row a, .mobile-menu a, .nav-logo-btn, .nav-cta-btn, .mobile-book-btn,
+.btn-solid, .btn-outline, .meet-btn, .phil-btn, .services-cta-btn, .blog-cta-btn,
+.blog-expand, .editorial-btn, .footer-nav-btn, .footer-brand-name {
+  text-decoration: none;
+}
+.btn-solid, .btn-outline, .nav-cta-btn, .mobile-book-btn, .editorial-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.footer-nav-btn { display: block; }
+
+/* Motion is an enhancement: never hide content from people who opted out. */
+@media (prefers-reduced-motion: reduce) {
+  .fade-up { opacity: 1 !important; transform: none !important; transition: none !important; }
+  #preloader { display: none !important; }
+  html { scroll-behavior: auto; }
+}
+.service-card, .svc-card, .booking-btn { text-decoration: none; }
+.booking-btn { display: block; }

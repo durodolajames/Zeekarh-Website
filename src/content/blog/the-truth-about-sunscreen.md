@@ -1,5 +1,5 @@
 ---
-title: The Truth About Sunscreen: Why It's Non-Negotiable, How Much to Use, and Myths Busted
+title: "The Truth About Sunscreen: Why It's Non-Negotiable, How Much to Use, and Myths Busted"
 category: Sunscreen
 date: July 2026
 publishedAt: 2026-07-26

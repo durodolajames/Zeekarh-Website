@@ -1,4 +1,27 @@
-node_modules/
-dist/
-.env
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# npm
+npm-debug.log*
+
+# env files — keep the template, never the real keys
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# editor / OS
 .vscode/
+.DS_Store
+
+# legacy Vite build output (kept until the first milestone for side-by-side checks)
+/dist/
