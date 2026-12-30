@@ -25,7 +25,7 @@ type Row = {
 
 const select = `
   id, reference, scheduled_at, status, payment_status,
-  total_pence, amount_paid_pence, balance_pence,
+  total_pence, deposit_pence, amount_paid_pence, balance_pence,
   services ( name ), clients ( full_name, phone )`;
 
 export default async function AdminPage() {
@@ -78,15 +78,19 @@ export default async function AdminPage() {
         </thead>
         <tbody>
           {rows.map((b) => (
-            <tr key={b.id}>
-              <td>{time.format(new Date(b.scheduled_at))}</td>
+            <tr key={b.id} className="admin-rowlink">
+              <td>
+                <a href={`/admin/bookings?open=${b.id}`} className="admin-rowlink-a">
+                  {time.format(new Date(b.scheduled_at))}
+                </a>
+              </td>
               <td>{b.services?.name ?? "—"}</td>
               <td>
                 {b.clients?.full_name ?? "—"}
                 <span className="admin-sub">{b.clients?.phone ?? ""} · {b.reference}</span>
               </td>
-              <td><span className={`admin-pill ${b.status}`}>{b.status.replace("_", " ")}</span></td>
-              <td><span className={`admin-pill ${b.payment_status}`}>{b.payment_status.replace("_", " ")}</span></td>
+              <td><span className={`admin-pill ${b.status}`}>{b.status.replace(/_/g, " ")}</span></td>
+              <td><span className={`admin-pill ${b.payment_status}`}>{b.payment_status.replace(/_/g, " ")}</span></td>
               <td>{money(b.balance_pence)}</td>
             </tr>
           ))}

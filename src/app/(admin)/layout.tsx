@@ -15,7 +15,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <span className="admin-brand">Zeekarh <em>Admin</em></span>
         <nav className="admin-nav">
           <Link href="/admin">Diary</Link>
+          <Link href="/admin/bookings">Bookings</Link>
+          <Link href="/admin/calendar">Calendar</Link>
           <Link href="/admin/clients">Clients</Link>
+          <Link href="/admin/settings">Settings</Link>
           <Link href="/" target="_blank">View site ↗</Link>
         </nav>
       </header>

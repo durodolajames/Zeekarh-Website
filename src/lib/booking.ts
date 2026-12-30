@@ -64,6 +64,11 @@ export type BookingInput = {
   notes?: string;
 };
 
+/** Collision-resistant public booking reference, e.g. ZK-7F3A9B. */
+export function newReference(): string {
+  return `ZK-${randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
 export type BookingResult =
   | {
       ok: true;
@@ -191,7 +196,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
     .gt("occupied_until", occStart);
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const reference = `ZK-${randomBytes(3).toString("hex").toUpperCase()}`;
+    const reference = newReference();
     const { data: booking, error } = await supabase
       .from("bookings")
       .insert({
