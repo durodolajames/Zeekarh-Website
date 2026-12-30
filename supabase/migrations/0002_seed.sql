@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Zeekarh Cosmetics — starter data
--- File 2 of 2. Run after 0001_schema.sql, in the same Supabase project.
+-- Run after 0001_schema.sql, in numeric order.
 --
 -- The service catalogue mirrors the clinic's live Fresha menu (all 20
 -- treatments with their published prices and per-session durations), read on

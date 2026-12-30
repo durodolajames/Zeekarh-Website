@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:db": "node supabase/tests/schema.test.mjs"
+    "test:db": "node supabase/tests/schema.test.mjs && node supabase/tests/availability.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.5",
@@ -19,7 +19,9 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "resend": "^6.51.2",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

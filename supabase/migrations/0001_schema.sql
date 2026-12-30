@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Zeekarh Cosmetics — booking platform schema (Supabase, London region)
--- File 1 of 2. Paste into the Supabase SQL editor (Database → SQL), then run
--- 0002_seed.sql. Every statement is idempotent, so re-running is safe.
+-- Run all supabase/migrations/*.sql files in numeric order in the Supabase SQL
+-- editor. Every statement is idempotent, so re-running any file is safe.
 --
 -- Table shapes follow the reference booking app; names are UK-specific
 -- (integer pence, Stripe, Europe/London). Deliberately left out of V1: staff,
@@ -575,6 +575,19 @@ alter table public.audit_log           enable row level security;
 
 -- force_row_level_security is not needed: the tables are owned by postgres and
 -- the app never connects as postgres.
+
+-- Postgres-level GRANT privileges (RLS sits on top of them). Broad grants are
+-- safe because every table above has RLS enabled — a role may attempt, the
+-- policies decide. If these are missing, the API rejects requests with
+-- "permission denied" (42501) before RLS is ever consulted. Kept in sync with
+-- 0003_grants.sql, which fixes projects where the automatic defaults are absent.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on all tables in schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public grant select on tables to anon, authenticated;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to service_role;
 
 -- Public catalogues: anyone may read what is live; the owner may do anything.
 drop policy if exists service_categories_public_read on public.service_categories;

@@ -23,26 +23,35 @@ const eq = (name, actual, expected) =>
   check(name, JSON.stringify(actual) === JSON.stringify(expected), `got ${JSON.stringify(actual)}`);
 
 // ── Supabase stubs ───────────────────────────────────────────────────────────
-await db.exec(`
-  create schema if not exists auth;
-  create table auth.users (
-    id uuid primary key default gen_random_uuid(),
-    email text,
-    raw_user_meta_data jsonb default '{}'::jsonb
-  );
-  create function auth.uid() returns uuid language sql stable as $$
-    select nullif(current_setting('zk.uid', true), '')::uuid
-  $$;
-`);
+await db.exec("create schema if not exists auth");
+await db.exec(`create table auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text,
+  raw_user_meta_data jsonb default '{}'::jsonb
+)`);
+await db.exec(`create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('zk.uid', true), '')::uuid
+$$`);
+await db.exec("create role anon nologin");
+await db.exec("create role authenticated nologin");
+await db.exec("create role service_role nologin");
 
-// ── Run the real files (twice, to prove they are idempotent) ─────────────────
-await db.exec(read("0001_schema.sql"));
-check("0001_schema.sql runs", true);
-await db.exec(read("0002_seed.sql"));
-check("0002_seed.sql runs", true);
-await db.exec(read("0001_schema.sql"));
-await db.exec(read("0002_seed.sql"));
-check("both files re-run without error", true);
+// ── Run the real files (all migrations, twice, to prove they are idempotent) ─
+const MIGRATIONS = [
+  "0001_schema.sql",
+  "0002_seed.sql",
+  "0003_grants.sql",
+  "0004_availability.sql",
+  "0005_clients_integrity.sql",
+];
+for (const file of MIGRATIONS) {
+  await db.exec(read(file));
+}
+check(`${MIGRATIONS.length} migration files run`, true);
+for (const file of MIGRATIONS) {
+  await db.exec(read(file));
+}
+check("all migration files re-run without error", true);
 
 // A non-owner role so row-level security actually applies (postgres bypasses it).
 await db.exec(`
@@ -120,6 +129,16 @@ const cust = (await asServer("insert into clients (full_name, phone, email) valu
 const cust2 = (await asServer("insert into clients (full_name, phone) values ('Grace', '+447700900001') returning id")).rows[0].id;
 const dupPhone = await asServer("insert into clients (full_name, phone) values ('Clone', '+447700900000')");
 check("clients are unique by phone", !dupPhone.ok && dupPhone.code === "23505", dupPhone.message);
+
+// ── Client identity integrity (0005) ────────────────────────────────────────
+const dupVariant = await asServer("insert into clients (full_name, phone) values ('Twin', '07700 900000')");
+check("phone variants normalise onto the same client", !dupVariant.ok && dupVariant.code === "23505", dupVariant.message);
+const intl = await asServer("insert into clients (full_name, phone) values ('Visitor', '+1 (917) 555-1234') returning phone");
+eq("international format kept as E.164", intl.rows?.[0]?.phone, "+19175551234");
+const badPhone = await asServer("insert into clients (full_name, phone) values ('Bad', 'not a number')");
+check("garbage phone rejected by the E.164 check", !badPhone.ok, badPhone.message);
+const lowered = await asServer("insert into clients (full_name, phone, email) values ('Lower', '+447700900002', '  MiXeD@Example.COM ') returning email");
+eq("email stored lowercased and trimmed", lowered.rows?.[0]?.email, "mixed@example.com");
 
 const mkBooking = (ref, client, at, mins = 60) =>
   asServer(

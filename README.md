@@ -172,14 +172,14 @@ production domain.
 The public-site port is on the `medspa-build` branch; the `/admin` and `/api`
 routes for bookings and the shop are the next phase. The database schema is kept
 as SQL files in `supabase/migrations/`: `0001_schema.sql` (tables, row-level
-security, the double-booking guard) and `0002_seed.sql` (settings, the service
-catalogue and opening hours). The seed mirrors the clinic's live Fresha booking
-menu — all 20 treatments with their published prices and per-session durations
-(transcribed 2026-12-30; Fresha stays the source of truth until the in-house
-booking wizard replaces it). Both files are idempotent; run them once each, in
-order, in the SQL editor of the Supabase London project (no Supabase CLI
-needed). The header of the seed file lists the one-time steps to create the
-owner login. `npm run test:db` runs the same files in an in-memory PostgreSQL
+security, the double-booking guard), `0002_seed.sql` (settings, the service
+catalogue and opening hours) and `0003_grants.sql` (API role grants). The seed
+mirrors the clinic's live Fresha booking menu — all 20 treatments with their
+published prices and per-session durations (transcribed 2026-12-30; Fresha
+stays the source of truth until the in-house booking wizard replaces it). All
+three files are idempotent; run them once each, in order, in the SQL editor of
+the Supabase London project (no Supabase CLI needed). The header of the seed
+file lists the one-time steps to create the owner login. `npm run test:db` runs the same files in an in-memory PostgreSQL
 and verifies the security rules and booking guards; run it after any schema
 change. The service-role key is server-only and never prefixed with
 `NEXT_PUBLIC_`.

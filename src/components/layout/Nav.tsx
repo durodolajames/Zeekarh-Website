@@ -50,7 +50,7 @@ export function Nav() {
             </li>
           ))}
         </ul>
-        <Link href="/contact" className="nav-cta-btn">
+        <Link href="/book" className="nav-cta-btn">
           Book now
         </Link>
         <button
@@ -78,8 +78,8 @@ export function Nav() {
             {l.label}
           </Link>
         ))}
-        <Link href="/contact" className="mobile-book-btn" onClick={() => setMenuOpen(false)} tabIndex={menuOpen ? undefined : -1}>
-          Book a consultation
+        <Link href="/book" className="mobile-book-btn" onClick={() => setMenuOpen(false)} tabIndex={menuOpen ? undefined : -1}>
+          Book now
         </Link>
       </div>
     </>
