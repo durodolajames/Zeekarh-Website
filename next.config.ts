@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
     // Supabase Storage (treatment photos, product shots) is allow-listed here
     // once the bucket exists in Phase 2.
     remotePatterns: [],
+    // Default TTL is 60s, so every image re-transforms on cache expiry and
+    // burns through Vercel's 5k/month free-tier transformations. 31 days
+    // matches Vercel's max CDN cache, so each image+width variant is
+    // transformed once instead of continuously.
+    minimumCacheTTL: 2678400,
   },
   async headers() {
     return [
