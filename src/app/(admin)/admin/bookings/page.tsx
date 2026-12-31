@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingsClient } from "@/components/admin/BookingsClient";
 import { requireOwner } from "@/lib/admin";

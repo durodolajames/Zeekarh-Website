@@ -11,7 +11,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function BookPage() {
+export default async function BookPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ service?: string }>;
+}) {
+  const { service } = await searchParams;
   return (
     <>
       <section className="book-hero">
@@ -70,7 +75,7 @@ export default function BookPage() {
       </section>
 
       <section className="book-section">
-        <BookingWizard />
+        <BookingWizard presetService={service} />
       </section>
     </>
   );

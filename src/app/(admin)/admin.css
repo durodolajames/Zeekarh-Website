@@ -245,3 +245,20 @@
   font-size: 0.62rem; overflow-x: auto; max-width: 420px; margin: 0.4rem 0 0;
   white-space: pre-wrap; word-break: break-all; color: #1a2e1c;
 }
+
+/* Mobile-first admin pass */
+@media (max-width: 768px) {
+  .admin-main { overflow-x: auto; padding: 1.6rem 1rem 6rem; }
+  .admin-table { min-width: 640px; }
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .admin-stat { padding: 0.8rem 0.9rem; }
+  .admin-stat-num { font-size: 1.35rem; }
+  .admin-head { flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.2rem; }
+  .admin-head h1 { font-size: 1.3rem; }
+  .admin-toolbar { flex-direction: column; align-items: stretch; }
+  .admin-filters { width: 100%; }
+  .admin-filters select, .admin-filters input { flex: 1; min-width: 0; }
+  .admin-submit { width: 100%; text-align: center; }
+  .admin-drawer { width: 100%; padding: 1.3rem 1rem 5.5rem; }
+  .admin-json { max-width: none; }
+}

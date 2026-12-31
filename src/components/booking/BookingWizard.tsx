@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { SERVICES } from "@/data/services";
 import "./booking.css";
@@ -52,9 +52,11 @@ const CATEGORIES = [...new Set(SERVICES.map((s) => s.category))];
  * Slots come from the database availability engine via /api/availability;
  * the created booking is a pending_payment hold that self-expires.
  */
-export function BookingWizard() {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [serviceSlug, setServiceSlug] = useState("");
+export function BookingWizard({ presetService }: { presetService?: string }) {
+  const [step, setStep] = useState<1 | 2 | 3>(presetService && SERVICES.some((s) => s.slug === presetService) ? 2 : 1);
+  const [serviceSlug, setServiceSlug] = useState(
+    presetService && SERVICES.some((s) => s.slug === presetService) ? presetService : ""
+  );
   const [days, setDays] = useState<DayAvailability[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [date, setDate] = useState("");
@@ -82,6 +84,15 @@ export function BookingWizard() {
     } catch {
       setLoadError("Couldn't load times just now — please refresh and try again.");
     }
+  }, []);
+
+  // Deep link: /book?service=<slug> arrives preselected with its diary loaded.
+  useEffect(() => {
+    if (!presetService || !SERVICES.some((s) => s.slug === presetService)) return;
+    void (async () => {
+      await loadAvailability(presetService);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The slot is re-verified when the user clicks Continue (see below), not in

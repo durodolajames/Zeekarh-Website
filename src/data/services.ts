@@ -39,12 +39,29 @@ export type Service = {
   duration: string;
   /** Display price, as published on Fresha. */
   price: string;
+  /** Photo shown on the card and detail page; falls back to the category image. */
+  image?: string;
   tag?: string;
 };
+
+/** Category-level photos — used when a treatment has no specific image. */
+export const CATEGORY_IMAGES: Record<ServiceCategory, string> = {
+  Consultation: "/images/service_consultation.jpg",
+  Facials: "/images/skinana.jpg",
+  "Chemical Peels": "/images/service_peels.jpg",
+  "Micro Needling": "/images/service_microneedling.webp",
+  "Skin Tag Removal": "/images/IMG_0085.PNG",
+  "Customized Peel & Microneedling": "/images/Zee.jpg",
+};
+
+export function serviceImage(s: Service): string {
+  return s.image ?? CATEGORY_IMAGES[s.category];
+}
 
 export const SERVICES: Service[] = [
   {
     slug: "skin-consultation",
+    image: "/images/Zee.jpg",
     category: "Consultation",
     title: "Skin Consultation",
     description:
@@ -56,6 +73,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "new-client-consultation-treatment",
+    image: "/images/service_consultation.jpg",
     category: "Consultation",
     title: "New Client Consultation & Treatment",
     description:
@@ -77,6 +95,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "hydroderm-facial",
+    image: "/images/Glow.jpeg",
     category: "Facials",
     title: "Hydroderm Facial",
     description:
@@ -87,6 +106,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "acne-fix",
+    image: "/images/IMG_0085.PNG",
     category: "Facials",
     title: "Acne Fix",
     description:
@@ -97,6 +117,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "deep-cleanse-sculpt-facial",
+    image: "/images/skinana1.jpeg",
     category: "Facials",
     title: "Deep Cleanse & Sculpt Facial",
     description:
@@ -137,6 +158,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "total-skin-reset",
+    image: "/images/image0.jpeg",
     category: "Chemical Peels",
     title: "Total Skin Reset",
     description:
@@ -147,6 +169,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "ultimate-glass-skin",
+    image: "/images/skinana2.jpeg",
     category: "Chemical Peels",
     title: "The Ultimate Glass Skin",
     description:
@@ -168,6 +191,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "cosmelan-method",
+    image: "/images/image0.png",
     category: "Chemical Peels",
     title: "Cosmelan Method",
     description:
@@ -189,6 +213,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "scar-revision-therapy",
+    image: "/images/image0.png",
     category: "Micro Needling",
     title: "Scar Revision Therapy",
     description:
@@ -240,6 +265,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "celestial-glow",
+    image: "/images/Zee.jpg",
     category: "Customized Peel & Microneedling",
     title: "Celestial Glow",
     description:

@@ -1,17 +1,18 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { AnimBlock } from "@/components/motion/AnimBlock";
-import { SERVICE_FILTERS, type Service, type ServiceCategory } from "@/data/services";
+import { SERVICE_FILTERS, serviceImage, type Service, type ServiceCategory } from "@/data/services";
 import "@/components/services/services.css";
 
 type Filter = (typeof SERVICE_FILTERS)[number];
 
 /**
- * Hero with category pills + the card grid. One client component because the
+ * Hero with category pills + photo-card grid. One client component because the
  * pill state drives which cards show; everything is server-rendered first so
- * all ten services are in the HTML for crawlers.
+ * all treatments are in the HTML for crawlers.
  */
 export function ServicesExplorer({ services }: { services: Service[] }) {
   const [activeFilter, setActiveFilter] = useState<Filter>("All");
@@ -87,18 +88,30 @@ export function ServicesExplorer({ services }: { services: Service[] }) {
       </section>
 
       <section className="svcs-grid-section">
+        <p className="svcs-count">Showing {visible.length} {visible.length === 1 ? "treatment" : "treatments"}</p>
         <div className="svcs-grid">
           {visible.map((s, i) => (
             <AnimBlock key={s.slug} delay={`d${(i % 3) + 1}` as "d1" | "d2" | "d3"}>
-              <Link href="/contact" className="svc-card" aria-label={`${s.title} — book`}>
-                {s.tag && <span className="svc-tag">{s.tag}</span>}
-                <span className="svc-cat">{s.category as ServiceCategory}</span>
-                <h3 className="svc-title">{s.title}</h3>
-                <p className="svc-desc">{s.description}</p>
-                <div className="svc-meta">
-                  <span className="svc-duration">⏱ {s.duration}</span>
-                  <span className="svc-price">{s.price}</span>
-                </div>
+              <Link href={`/services/${s.slug}`} className="svc-card svc-photo-card" aria-label={`${s.title} — details and booking`}>
+                <span className="svc-photo">
+                  <Image
+                    src={serviceImage(s)}
+                    alt={s.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="svc-photo-img"
+                  />
+                  <span className="svc-duration-badge">⏱ {s.duration}</span>
+                </span>
+                <span className="svc-body">
+                  {s.tag && <span className="svc-tag">{s.tag}</span>}
+                  <span className="svc-cat">{s.category as ServiceCategory}</span>
+                  <h3 className="svc-title">{s.title}</h3>
+                  <span className="svc-meta">
+                    <span className="svc-price">{s.price}</span>
+                    <span className="svc-details-link">Details →</span>
+                  </span>
+                </span>
               </Link>
             </AnimBlock>
           ))}
