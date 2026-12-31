@@ -358,6 +358,7 @@ export function ServicesAdmin() {
                   <div key={s.id} className={`admin-svc-card${s.is_active ? "" : " paused"}`}>
                     <div className="admin-svc-card-main">
                       <strong>{s.name}</strong>
+                      {s.description && <span className="admin-desc">{s.description}</span>}
                       <span className="admin-sub">
                         {money(s.price_pence)} · {s.duration_minutes} min · deposit {s.deposit_pence > 0 ? money(s.deposit_pence) : "rule"}
                         {s.buffer_before_min || s.buffer_after_min
@@ -424,6 +425,20 @@ function ServiceEditDrawer({
   const [isActive, setIsActive] = useState(service?.is_active ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [faqs, setFaqs] = useState<{ id: string; question: string; answer: string }[] | null>(null);
+  const [faqQ, setFaqQ] = useState("");
+  const [faqA, setFaqA] = useState("");
+  const [editingFaq, setEditingFaq] = useState<string | null>(null);
+  const [faqDraft, setFaqDraft] = useState({ question: "", answer: "" });
+
+  // FAQs only exist for saved services — skip for brand-new ones.
+  useEffect(() => {
+    if (!service) return;
+    void (async () => {
+      const res = await fetch(`/api/admin/services/${service.id}/faqs`);
+      if (res.ok) setFaqs((await res.json()).faqs);
+    })();
+  }, [service]);
 
   const save = async () => {
     setError("");
@@ -457,6 +472,45 @@ function ServiceEditDrawer({
     }
     onSaved();
     onClose();
+  };
+
+  // ── FAQs per treatment (public detail page shows these) ──
+  const addFaq = async () => {
+    if (!service || faqQ.trim().length < 4 || faqA.trim().length < 2) return;
+    setBusy(true);
+    const res = await fetch(`/api/admin/services/${service.id}/faqs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: faqQ, answer: faqA }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      const json = await res.json();
+      setFaqs((f) => [...(f ?? []), json.faq]);
+      setFaqQ("");
+      setFaqA("");
+    }
+  };
+
+  const deleteFaq = async (faqId: string) => {
+    setBusy(true);
+    await fetch(`/api/admin/faqs/${faqId}`, { method: "DELETE" });
+    setBusy(false);
+    setFaqs((f) => (f ?? []).filter((x) => x.id !== faqId));
+  };
+
+  const saveFaq = async (faqId: string, question: string, answer: string) => {
+    setBusy(true);
+    const res = await fetch(`/api/admin/faqs/${faqId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, answer }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setFaqs((f) => (f ?? []).map((x) => (x.id === faqId ? { ...x, question, answer } : x)));
+      setEditingFaq(null);
+    }
   };
 
   return (
@@ -504,6 +558,68 @@ function ServiceEditDrawer({
           <button type="button" className="admin-submit" onClick={save} disabled={busy || !name}>
             {busy ? "Saving…" : service ? "Save changes" : "Create treatment"}
           </button>
+
+          {service && (
+            <div className="admin-block">
+              <h2>FAQs for this treatment</h2>
+              <p className="admin-small">Shown on the public treatment page under the description.</p>
+              {faqs === null && <p className="admin-empty">Loading…</p>}
+              {faqs !== null && faqs.length === 0 && <p className="admin-empty">No FAQs yet.</p>}
+              {(faqs ?? []).map((f) => (
+                <div key={f.id} className="admin-faq-item">
+                  {editingFaq === f.id ? (
+                    <>
+                      <input
+                        className="admin-select"
+                        style={{ width: "100%", marginBottom: "0.4rem" }}
+                        value={faqDraft.question}
+                        onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })}
+                      />
+                      <textarea
+                        className="admin-textarea"
+                        value={faqDraft.answer}
+                        onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })}
+                        rows={2}
+                      />
+                      <div className="admin-inline-form">
+                        <button type="button" className="admin-mini" disabled={busy}
+                          onClick={() => saveFaq(f.id, faqDraft.question, faqDraft.answer)}>Save</button>
+                        <button type="button" className="admin-mini" onClick={() => setEditingFaq(null)}>Cancel</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <strong style={{ fontSize: "0.78rem" }}>{f.question}</strong>
+                      <p className="admin-sub">{f.answer}</p>
+                      <div className="admin-inline-form">
+                        <button type="button" className="admin-mini" onClick={() => { setEditingFaq(f.id); setFaqDraft({ question: f.question, answer: f.answer }); }}>Edit</button>
+                        <button type="button" className="admin-mini" onClick={() => deleteFaq(f.id)}>Delete</button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+              <div className="admin-inline-form">
+                <input
+                  className="admin-select"
+                  style={{ flex: 1, minWidth: 0 }}
+                  value={faqQ}
+                  onChange={(e) => setFaqQ(e.target.value)}
+                  placeholder="New question"
+                />
+              </div>
+              <textarea
+                className="admin-textarea"
+                value={faqA}
+                onChange={(e) => setFaqA(e.target.value)}
+                rows={2}
+                placeholder="Answer"
+              />
+              <button type="button" className="admin-mini" disabled={busy || !faqQ || !faqA} onClick={addFaq}>
+                Add FAQ
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

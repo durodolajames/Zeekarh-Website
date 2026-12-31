@@ -46,6 +46,7 @@ const MIGRATIONS = [
   "0006_merge_clients.sql",
   "0007_testimonials_admin_grants.sql",
   "0008_expenses.sql",
+  "0009_content.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));
@@ -194,6 +195,18 @@ check("non-owner cannot insert expenses", !clientExp.ok, clientExp.message);
 const ownerExp = await asUser(ownerId, "insert into expenses (category, amount_pence) values ('stock', 5000) returning amount_pence");
 check("owner session can log expenses (admin-write grant)", ownerExp.ok, ownerExp.message);
 eq("owner sees the expense", await scalar("select count(*) from expenses where amount_pence = 5000"), 1);
+
+// ── Service FAQs + gallery (0009) — public content ──────────────────────────
+const svcIdFaq = await scalar("select id from services where slug = 'acne-fix'");
+const anonFaq = await asUser(null, "insert into service_faqs (service_id, question, answer) values ($1, 'x', 'y') returning id", [svcIdFaq]);
+check("anon cannot write service FAQs", !anonFaq.ok, anonFaq.message);
+const faqId = (await asServer("insert into service_faqs (service_id, question, answer, sort_order) values ($1, 'Is it safe?', 'Yes — tailored to your skin.', 1) returning id", [svcIdFaq])).rows[0].id;
+eq("public can read service FAQs", await scalar("select count(*) from service_faqs"), 1);
+const galA = (await asServer("insert into gallery_items (image_url, is_active, sort_order) values ('/images/a.jpg', true, 1) returning id")).rows[0].id;
+await asServer("insert into gallery_items (image_url, is_active, sort_order) values ('/images/b.jpg', false, 2)");
+eq("inactive gallery row stored (server sees it; RLS hides it from anon)", await scalar("select count(*) from gallery_items where is_active = false"), 1);
+const galAnon = await asUser(null, "select count(*) from gallery_items where is_active = false");
+check("anon sees no inactive gallery rows (RLS)", galAnon.ok && Number(galAnon.rows?.[0]?.count) === 0, `count ${galAnon.rows?.[0]?.count}`);
 const expIns = await asServer(
   "insert into expenses (spent_on, category, description, amount_pence) values (current_date, 'stock', 'Test stock purchase', 5000) returning id"
 );

@@ -149,3 +149,16 @@
   .svc-detail-grid { grid-template-columns: 1fr; gap: 1.8rem; }
   .svc-detail-photo { aspect-ratio: 4 / 3; }
 }
+
+/* Detail page FAQs */
+.svc-detail-faqs { margin-top: 1.2rem; }
+.svc-detail-faqs-h {
+  font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(245,222,200,0.5); font-weight: 500; margin: 0 0 0.7rem;
+}
+.svc-detail-faq {
+  background: rgba(245,222,200,0.06); border-radius: 12px;
+  padding: 0.85rem 1rem; margin-bottom: 0.6rem;
+}
+.svc-detail-faq-q { font-size: 0.85rem; font-weight: bold; color: #F5DEC8; margin: 0 0 0.35rem; }
+.svc-detail-faq-a { font-size: 0.82rem; font-weight: 300; line-height: 1.8; color: rgba(245,222,200,0.7); margin: 0; }

@@ -1,25 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimBlock } from "@/components/motion/AnimBlock";
+import { createClient } from "@/lib/supabase/server";
 
 type Ratio = "" | "wide" | "tall";
 
-const LEFT_COLUMN: { src: string; ratio: Ratio; width: string; alignSelf?: string; delay: "d1" | "d3" }[] = [
+const DEFAULT_LEFT: { src: string; ratio: Ratio; width: string; alignSelf?: string; delay: "d1" | "d3" }[] = [
   { src: "/images/skinana1.jpeg", ratio: "wide", width: "80%", alignSelf: "flex-end", delay: "d1" },
   { src: "/images/skinana2.jpeg", ratio: "", width: "90%", delay: "d3" },
 ];
 
-const RIGHT_COLUMN: { src: string; ratio: Ratio; width: string; alignSelf?: string; delay: "d2" | "d4" }[] = [
+const DEFAULT_RIGHT: { src: string; ratio: Ratio; width: string; alignSelf?: string; delay: "d2" | "d4" }[] = [
   { src: "/images/Glow.jpeg", ratio: "tall", width: "85%", delay: "d2" },
   { src: "/images/skinana.jpg", ratio: "wide", width: "75%", alignSelf: "flex-end", delay: "d4" },
 ];
 
-const MOBILE_GRID: { src: string; ratio: Ratio }[] = [
+const DEFAULT_MOBILE: { src: string; ratio: Ratio }[] = [
   { src: "/images/skinana1.jpeg", ratio: "wide" },
   { src: "/images/Glow.jpeg", ratio: "tall" },
   { src: "/images/skinana2.jpeg", ratio: "tall" },
   { src: "/images/skinana.jpg", ratio: "wide" },
 ];
+
+const SLOT_WIDTHS = ["80%", "90%", "85%", "75%"];
 
 function Photo({ src, ratio, width, alignSelf }: { src: string; ratio: Ratio; width: string; alignSelf?: string }) {
   return (
@@ -38,14 +41,49 @@ function Photo({ src, ratio, width, alignSelf }: { src: string; ratio: Ratio; wi
   );
 }
 
-/** "Your skin deserves expert attention" — staggered photo collage. */
-export function ScatteredPhotos() {
+/**
+ * "Your skin deserves expert attention" — staggered photo collage.
+ * Photos are database-driven (admin → Gallery): the first four ACTIVE
+ * entries fill the collage slots; the built-in collage shows while
+ * fewer than four are active.
+ */
+export async function ScatteredPhotos() {
+  let active: { image_url: string; alt: string | null }[] = [];
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("gallery_items")
+      .select("image_url, alt")
+      .eq("is_active", true)
+      .order("sort_order")
+      .limit(4);
+    active = (data as typeof active) ?? [];
+  } catch {
+    // fall back to the built-in collage
+  }
+  const dbDriven = active.length >= 4;
+
+  const slots = dbDriven
+    ? active.map((item, i) => ({
+        src: item.image_url,
+        ratio: (["wide", "tall", "tall", "wide"] as Ratio[])[i % 4],
+        width: SLOT_WIDTHS[i] ?? "80%",
+        alignSelf: i % 2 === 0 ? "flex-end" : undefined,
+        delay: (`d${i + 1}` as "d1" | "d2" | "d3" | "d4"),
+        alt: item.alt ?? "",
+      }))
+    : [...DEFAULT_LEFT, ...DEFAULT_RIGHT];
+
+  const left = slots.filter((_, i) => i % 2 === 0).slice(0, 2);
+  const right = slots.filter((_, i) => i % 2 === 1).slice(0, 2);
+  const mobile = dbDriven ? slots.slice(0, 4) : DEFAULT_MOBILE;
+
   return (
     <section className="scatter-section">
       <div className="scatter-inner">
-        {/* Left column — two staggered photos */}
+        {/* Left column — staggered photos */}
         <div className="scatter-col top">
-          {LEFT_COLUMN.map((photo) => (
+          {left.map((photo) => (
             <AnimBlock key={photo.src} delay={photo.delay}>
               <Photo {...photo} />
             </AnimBlock>
@@ -82,7 +120,7 @@ export function ScatteredPhotos() {
             </Link>
           </AnimBlock>
           <div className="scatter-mobile-grid">
-            {MOBILE_GRID.map((photo, index) => (
+            {mobile.map((photo, index) => (
               <AnimBlock key={photo.src} delay={`d${(index % 4) + 1}` as "d1" | "d2" | "d3" | "d4"}>
                 <Photo {...photo} width="100%" />
               </AnimBlock>
@@ -90,9 +128,9 @@ export function ScatteredPhotos() {
           </div>
         </div>
 
-        {/* Right column — two staggered photos */}
+        {/* Right column — staggered photos */}
         <div className="scatter-col bottom">
-          {RIGHT_COLUMN.map((photo) => (
+          {right.map((photo) => (
             <AnimBlock key={photo.src} delay={photo.delay}>
               <Photo {...photo} />
             </AnimBlock>
