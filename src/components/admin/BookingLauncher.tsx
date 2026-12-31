@@ -6,7 +6,17 @@ import { SERVICES } from "@/data/services";
 const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
 
 /** Desk/walk-in booking launcher: client + treatment + time + money taken. */
-export function BookingLauncher({ onClose }: { onClose: () => void }) {
+export function BookingLauncher({
+  onClose,
+  prefillDate,
+  prefillTime,
+  onCreated,
+}: {
+  onClose: () => void;
+  prefillDate?: string;
+  prefillTime?: string;
+  onCreated?: () => void;
+}) {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,14 +28,14 @@ export function BookingLauncher({ onClose }: { onClose: () => void }) {
   const [created, setCreated] = useState<string | null>(null);
 
   // Defaults computed once at mount (no state-in-effect).
-  const [date, setDate] = useState(() => {
+  const [date, setDate] = useState(() => prefillDate ?? (() => {
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
-  });
-  const [time, setTime] = useState(() => {
+  })());
+  const [time, setTime] = useState(() => prefillTime ?? (() => {
     const q = new Date(Date.now() + 15 * 60_000);
     return `${String(q.getHours()).padStart(2, "0")}:${String(Math.floor(q.getMinutes() / 15) * 15).padStart(2, "0")}`;
-  });
+  })());
 
   const priceOf = () => {
     const s = SERVICES.find((x) => x.slug === slug);
@@ -49,6 +59,7 @@ export function BookingLauncher({ onClose }: { onClose: () => void }) {
       return;
     }
     setCreated(json.reference);
+    onCreated?.();
     setTimeout(onClose, 2500);
   };
 

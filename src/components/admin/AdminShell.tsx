@@ -11,12 +11,14 @@ import { usePathname } from "next/navigation";
 const PRIMARY = [
   { label: "Diary", href: "/admin" },
   { label: "Bookings", href: "/admin/bookings" },
+  { label: "Timeline", href: "/admin/calendar" },
   { label: "Clients", href: "/admin/clients" },
   { label: "Payments", href: "/admin/payments" },
 ];
 
 const SECONDARY = [
-  { label: "Calendar", href: "/admin/calendar" },
+  { label: "Service menu", href: "/admin/services" },
+  { label: "Hours & blocks", href: "/admin/calendar#rules" },
   { label: "Settings", href: "/admin/settings" },
   { label: "Audit log", href: "/admin/audit" },
 ];
