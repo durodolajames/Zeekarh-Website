@@ -15,6 +15,9 @@ import { faqSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 
 // Home page title/description come from the root layout's metadata defaults.
+// ISR: the testimonials section is database-driven, so owner edits in the
+// admin appear here within five minutes.
+export const revalidate = 300;
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { title: "Zeekarh Cosmetics | Aesthetic Clinic in Leeds", url: "/" },

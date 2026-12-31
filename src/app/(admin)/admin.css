@@ -308,3 +308,4 @@
 @media (max-width: 768px) {
   .tl-wrap { min-width: 620px; }
 }
+.admin-draft .admin-service-name, .admin-draft .admin-sub { opacity: 0.55; }

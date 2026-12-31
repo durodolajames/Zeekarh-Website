@@ -1,7 +1,28 @@
 import { AnimBlock } from "@/components/motion/AnimBlock";
-import { TESTIMONIALS } from "@/data/home";
+import { createClient } from "@/lib/supabase/server";
 
-export function Testimonials() {
+type Testimonial = {
+  client_name: string;
+  city: string | null;
+  quote: string;
+  source: string | null;
+};
+
+/**
+ * "Client love" section — reads PUBLISHED testimonials from the database
+ * (owner manages them in /admin/testimonials). Hidden entirely while there
+ * are no published reviews: no fake quotes go live (DMCC).
+ */
+export async function Testimonials() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("testimonials")
+    .select("client_name, city, quote, source")
+    .eq("is_published", true)
+    .order("sort_order");
+  const list = (data as Testimonial[] | null) ?? [];
+  if (list.length === 0) return null;
+
   return (
     <section className="testi-strip">
       <div className="testi-inner">
@@ -14,8 +35,8 @@ export function Testimonials() {
           </AnimBlock>
         </div>
         <div className="testi-grid">
-          {TESTIMONIALS.map((t, i) => (
-            <AnimBlock key={t.name} delay={`d${i + 1}` as "d1" | "d2" | "d3"}>
+          {list.map((t, i) => (
+            <AnimBlock key={t.client_name + i} delay={`d${(i % 3) + 1}` as "d1" | "d2" | "d3"}>
               <figure className="testi-card">
                 <div className="testi-stars" aria-label="5 out of 5 stars">
                   {[...Array(5)].map((_, j) => (
@@ -24,8 +45,11 @@ export function Testimonials() {
                 </div>
                 <blockquote className="testi-quote">&ldquo;{t.quote}&rdquo;</blockquote>
                 <figcaption className="testi-author">
-                  <p className="testi-name">{t.name}</p>
-                  <p className="testi-city">{t.city}</p>
+                  <p className="testi-name">{t.client_name}</p>
+                  <p className="testi-city">
+                    {t.city ?? ""}
+                    {t.source ? ` · ${t.source}` : ""}
+                  </p>
                 </figcaption>
               </figure>
             </AnimBlock>

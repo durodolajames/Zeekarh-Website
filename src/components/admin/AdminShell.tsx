@@ -18,6 +18,7 @@ const PRIMARY = [
 
 const SECONDARY = [
   { label: "Service menu", href: "/admin/services" },
+  { label: "Testimonials", href: "/admin/testimonials" },
   { label: "Hours & blocks", href: "/admin/calendar#rules" },
   { label: "Settings", href: "/admin/settings" },
   { label: "Audit log", href: "/admin/audit" },

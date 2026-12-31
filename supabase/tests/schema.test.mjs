@@ -44,6 +44,7 @@ const MIGRATIONS = [
   "0004_availability.sql",
   "0005_clients_integrity.sql",
   "0006_merge_clients.sql",
+  "0007_testimonials_admin_grants.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));
@@ -164,8 +165,21 @@ if (!merged.rows[0]) {
   eq("merge returns the survivor", merged.rows[0].surviving, dupB);
   eq("bookings moved to the survivor", await scalar("select count(*) from bookings where client_id = $1", [dupB]), 1);
   eq("duplicate soft-deleted", await scalar("select count(*) from clients where id = $1 and deleted_at is not null", [dupA]), 1);
-  const reuse = await asServer("insert into clients (full_name, phone) values ('Reuse', '+447700900003') returning id");
-  check("a merged client's phone becomes reusable", reuse.ok, reuse.message);
+const reuse = await asServer("insert into clients (full_name, phone) values ('Reuse', '+447700900003') returning id");
+check("a merged client's phone becomes reusable", reuse.ok, reuse.message);
+
+// ── Testimonials + admin-write grants (0007) ────────────────────────────────
+const ownerT = await asUser(ownerId, "insert into testimonials (client_name, quote, is_published, sort_order) values ('Session Test', 'Via the owner session.', true, 1) returning id");
+check("owner session can insert testimonials (admin-write grant)", ownerT.ok, ownerT.message);
+const ownerUpd = await asUser(ownerId, "update testimonials set quote = 'Edited by owner.' where client_name = 'Session Test' returning quote");
+eq("owner session can edit testimonials", ownerUpd.rows?.[0]?.quote, "Edited by owner.");
+const clientT = await asUser(clientId, "insert into testimonials (client_name, quote) values ('Sneaky', 'nope')");
+check("non-owner cannot insert testimonials", !clientT.ok, clientT.message);
+eq(
+  "anon sees only published testimonials",
+  await scalar("select count(*) from testimonials where is_published"),
+  1
+);
 }
 
 const mkBooking = (ref, client, at, mins = 60) =>
