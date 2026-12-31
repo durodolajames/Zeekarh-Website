@@ -65,9 +65,10 @@ export async function POST(request: Request) {
       price_pence: price,
       duration_minutes: duration,
       deposit_pence: Math.max(0, Math.round(Number(body.deposit_pence) || 0)),
-      buffer_before_min: 0,
-      buffer_after_min: 0,
-      sort_order: (maxRow?.sort_order ?? 0) + 1,
+      buffer_before_min: Math.max(0, Math.round(Number(body.buffer_before_min) || 0)),
+      buffer_after_min: Math.max(0, Math.round(Number(body.buffer_after_min) || 0)),
+      sort_order: Math.max(0, Math.round(Number(body.sort_order) || (maxRow?.sort_order ?? 0) + 1)),
+      is_active: body.is_active !== false,
     })
     .select("*")
     .single();

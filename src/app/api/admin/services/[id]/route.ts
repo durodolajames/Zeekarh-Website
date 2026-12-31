@@ -24,6 +24,16 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     if (name.length < 2) return NextResponse.json({ error: "Enter a treatment name." }, { status: 400 });
     patch.name = name;
   }
+  if (body.category_id !== undefined) {
+    const catId = String(body.category_id);
+    const { data: cat } = await supabase
+      .from("service_categories")
+      .select("id")
+      .eq("id", catId)
+      .maybeSingle();
+    if (!cat) return NextResponse.json({ error: "Unknown category." }, { status: 400 });
+    patch.category_id = catId;
+  }
   if (body.description !== undefined) {
     patch.description = String(body.description).trim() || null;
   }
@@ -49,4 +59,29 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ service: data });
+}
+
+/**
+ * DELETE /api/admin/services/[id] — only for treatments with no bookings.
+ * Anything with history: pause it (is_active=false) instead, so the diary
+ * keeps its past.
+ */
+export async function DELETE(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+  const supabase = await requireOwnerRequest();
+  if (!supabase) return unauthorised();
+  const { id } = await ctx.params;
+
+  const { count } = await supabase
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("service_id", id);
+  if ((count ?? 0) > 0) {
+    return NextResponse.json(
+      { error: "This treatment has bookings. Pause it instead of deleting." },
+      { status: 409 }
+    );
+  }
+  const { error } = await supabase.from("services").delete().eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
 }
