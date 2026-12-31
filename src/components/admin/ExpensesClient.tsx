@@ -1,0 +1,144 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type Expense = {
+  id: string;
+  spent_on: string;
+  category: string;
+  description: string | null;
+  amount_pence: number;
+  receipt_url: string | null;
+};
+
+const CATEGORIES = ["rent", "stock", "marketing", "utilities", "insurance", "equipment", "other"];
+const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
+const londonMonth = () => {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`;
+};
+
+export function ExpensesClient() {
+  const [month, setMonth] = useState(londonMonth());
+  const [rows, setRows] = useState<Expense[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [byCategory, setByCategory] = useState<Record<string, number>>({});
+  const [spentOn, setSpentOn] = useState(londonMonth() + "-01");
+  const [category, setCategory] = useState("stock");
+  const [description, setDescription] = useState("");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setError("");
+    const res = await fetch(`/api/admin/expenses?month=${month}`);
+    if (res.ok) {
+      const json = await res.json();
+      setRows(json.expenses);
+      setTotal(json.total_pence);
+      setByCategory(json.by_category ?? {});
+    } else {
+      setError((await res.json().catch(() => ({}))).error ?? "Couldn't load expenses.");
+    }
+  }, [month]);
+
+  useEffect(() => {
+    void (async () => {
+      await load();
+    })();
+  }, [load]);
+
+  const add = async () => {
+    setError("");
+    setBusy(true);
+    const res = await fetch("/api/admin/expenses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        spent_on: spentOn,
+        category,
+        description,
+        amount_pence: Math.round(Number(amount || 0) * 100),
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) {
+      setError(json.error ?? "Couldn't add the expense.");
+      return;
+    }
+    setAmount("");
+    setDescription("");
+    void load();
+  };
+
+  const remove = async (id: string) => {
+    setBusy(true);
+    await fetch(`/api/admin/expenses/${id}`, { method: "DELETE" });
+    setBusy(false);
+    void load();
+  };
+
+  return (
+    <div>
+      <div className="admin-toolbar">
+        <div className="admin-filters">
+          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+          <span className="admin-day">Total: {money(total)}</span>
+        </div>
+      </div>
+
+      {Object.keys(byCategory).length > 0 && (
+        <div className="admin-stats">
+          {Object.entries(byCategory).map(([cat, pence]) => (
+            <div key={cat} className="admin-stat">
+              <p className="admin-stat-num">{money(pence)}</p>
+              <p className="admin-stat-label">{cat}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="admin-block">
+        <h2>Add an expense</h2>
+        <div className="admin-inline-form admin-block-form">
+          <input type="date" value={spentOn} onChange={(e) => setSpentOn(e.target.value)} />
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="£ amount" inputMode="decimal" />
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What was it for?" />
+          <button type="button" className="admin-submit" onClick={add} disabled={busy || !amount}>
+            Add
+          </button>
+        </div>
+        {error && <p className="admin-error">{error}</p>}
+      </div>
+
+      {rows && rows.length === 0 && <p className="admin-empty">No expenses logged for this month.</p>}
+      {rows && rows.length > 0 && (
+        <table className="admin-table">
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr>
+          </thead>
+          <tbody>
+            {rows.map((e) => (
+              <tr key={e.id}>
+                <td>{e.spent_on}</td>
+                <td>{e.category}</td>
+                <td>{e.description ?? "—"}</td>
+                <td>{money(e.amount_pence)}</td>
+                <td>
+                  <button type="button" className="admin-mini" disabled={busy} onClick={() => remove(e.id)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

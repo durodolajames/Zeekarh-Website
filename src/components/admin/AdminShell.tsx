@@ -21,6 +21,8 @@ const SECONDARY = [
   { label: "Testimonials", href: "/admin/testimonials" },
   { label: "Hours & blocks", href: "/admin/calendar#rules" },
   { label: "Settings", href: "/admin/settings" },
+  { label: "Reports", href: "/admin/reports" },
+  { label: "Expenses", href: "/admin/expenses" },
   { label: "Audit log", href: "/admin/audit" },
 ];
 

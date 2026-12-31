@@ -24,7 +24,6 @@ const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)
 export function ServicesAdmin() {
   const [services, setServices] = useState<Service[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [editing, setEditing] = useState<Service | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");

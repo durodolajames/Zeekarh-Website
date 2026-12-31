@@ -45,6 +45,7 @@ const MIGRATIONS = [
   "0005_clients_integrity.sql",
   "0006_merge_clients.sql",
   "0007_testimonials_admin_grants.sql",
+  "0008_expenses.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));
@@ -180,6 +181,24 @@ eq(
   await scalar("select count(*) from testimonials where is_published"),
   1
 );
+
+// ── Expenses (0008) — owner-only financials ─────────────────────────────────
+const anonExp = await asUser(null, "select count(*) from expenses");
+check(
+  "anon cannot read expenses",
+  anonExp.ok ? Number(anonExp.rows?.[0]?.count) === 0 : true,
+  `count ${anonExp.rows?.[0]?.count ?? "denied"}`
+);
+const clientExp = await asUser(clientId, "insert into expenses (category, amount_pence) values ('stock', 100)");
+check("non-owner cannot insert expenses", !clientExp.ok, clientExp.message);
+const ownerExp = await asUser(ownerId, "insert into expenses (category, amount_pence) values ('stock', 5000) returning amount_pence");
+check("owner session can log expenses (admin-write grant)", ownerExp.ok, ownerExp.message);
+eq("owner sees the expense", await scalar("select count(*) from expenses where amount_pence = 5000"), 1);
+const expIns = await asServer(
+  "insert into expenses (spent_on, category, description, amount_pence) values (current_date, 'stock', 'Test stock purchase', 5000) returning id"
+);
+check("owner (server) can log expenses", expIns.ok, expIns.message);
+eq("expense amount stored", await scalar("select amount_pence from expenses where category = 'stock'"), 5000);
 }
 
 const mkBooking = (ref, client, at, mins = 60) =>

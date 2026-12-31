@@ -1,18 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireOwnerRequest, unauthorised } from "@/lib/admin-api";
 
-const EDITABLE = new Set([
-  "name",
-  "description",
-  "price_pence",
-  "duration_minutes",
-  "deposit_pence",
-  "buffer_before_min",
-  "buffer_after_min",
-  "is_active",
-  "sort_order",
-]);
-
 /**
  * PATCH /api/admin/services/[id] — edit any combination of editable fields.
  * Body: { name?, description?, price_pence?, duration_minutes?, deposit_pence?,
