@@ -3,26 +3,6 @@ export type Faq = { q: string; a: string };
 /** Home-page FAQ; also emitted as FAQPage structured data. */
 export const FAQS: Faq[] = [
   {
-    q: "How do I prepare for my first consultation?",
-    a: "Come with a clean face, free of makeup if possible. Bring a list of current skincare products you use, note any allergies or skin sensitivities, and have photos ready showing your skin concerns.",
-  },
-  {
-    q: "Is there any downtime after treatments?",
-    a: "Most treatments have minimal to no downtime. Facials and light peels may cause slight redness for a few hours. Microneedling typically results in 24–48 hours of mild redness.",
-  },
-  {
-    q: "How soon will I see results?",
-    a: "Facials provide immediate glow. Chemical peels show full results within 5–7 days. Microneedling results develop over 4–6 weeks as collagen builds.",
-  },
-  {
-    q: "How often should I book treatments?",
-    a: "Facials every 4–6 weeks. Chemical peels every 4–8 weeks. Microneedling sessions spaced 4–6 weeks apart for a series of 3–6 treatments.",
-  },
-  {
-    q: "Are treatments suitable for all skin types?",
-    a: "Yes, every treatment is customised to your skin type and concerns. Your safety and comfort are our priority — we never use a one-size-fits-all approach.",
-  },
-  {
     q: "Do I need a consultation before booking a treatment?",
     a: "Not for all treatments. While some services can be booked directly, advanced treatments — such as chemical peels — require a prior consultation to ensure safety and suitability for your skin.",
   },
@@ -41,5 +21,9 @@ export const FAQS: Faq[] = [
   {
     q: "Can men and women both be treated?",
     a: "Absolutely. All our treatments are designed for both male and female clients.",
+  },
+  {
+    q: "Do you offer injectables like Botox or filler?",
+    a: "No — and that's deliberate. Everything we do is results-driven skincare: advanced facials, chemical peels, and microneedling, built on proper skin analysis rather than needles and syringes. If your goals ever need injectables, we'll tell you honestly and point you to a qualified medical practitioner — and keep building your skin health with you here.",
   },
 ];
