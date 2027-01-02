@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { SERVICES } from "@/data/services";
+import { SERVICES, SERVICE_FILTERS } from "@/data/services";
+import { CategoryPillBar, type PillCategory } from "@/components/booking/CategoryPillBar";
 import "./booking.css";
 
 type DayAvailability = { date: string; slots: string[] };
@@ -15,17 +17,31 @@ type Confirmation = {
   holdMinutes: number;
   checkoutUrl: string | null;
 };
+type SafetyFlags = { pregnant: boolean; isotretinoin: boolean; actives: boolean };
+type FieldErrors = Partial<Record<"name" | "phone" | "email", boolean>>;
+
+const EMPTY_FLAGS: SafetyFlags = { pregnant: false, isotretinoin: false, actives: false };
+/** Labels for the safety-check fieldset (step 3). */
+const SAFETY_LABELS: Record<keyof SafetyFlags, string> = {
+  pregnant: "Pregnant or breastfeeding",
+  isotretinoin: "Taking isotretinoin (Roaccutane) now or in the last 6 months",
+  actives: "Used strong actives — retinoids or acid peels — in the last week",
+};
+/** Short forms used when serialising ticked safety answers into notes. */
+const SAFETY_TAGS: Record<keyof SafetyFlags, string> = {
+  pregnant: "pregnant/breastfeeding",
+  isotretinoin: "isotretinoin",
+  actives: "recent actives",
+};
+
+/** Featured in the step-1 banner; excluded from the grouped list below it. */
+const CONSULT_SLUG = "new-client-consultation-treatment";
+const STEP_LABELS = ["Treatment", "Calendar", "Details"] as const;
 
 const slotTime = new Intl.DateTimeFormat("en-GB", {
   hour: "numeric",
   minute: "2-digit",
   hour12: true,
-  timeZone: "Europe/London",
-});
-const chipDay = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
   timeZone: "Europe/London",
 });
 const longWhen = new Intl.DateTimeFormat("en-GB", {
@@ -37,6 +53,21 @@ const longWhen = new Intl.DateTimeFormat("en-GB", {
   hour12: true,
   timeZone: "Europe/London",
 });
+const dayNameFmt = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Europe/London",
+});
+const monthLongFmt = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Europe/London" });
+/** Slot strings are absolute ISO instants — grouping morning/afternoon needs
+    the wall-clock hour in Europe/London, not the UTC hour in the string. */
+const londonHourFmt = new Intl.DateTimeFormat("en-GB", {
+  hour: "numeric",
+  hourCycle: "h23",
+  timeZone: "Europe/London",
+});
+const londonHour = (iso: string) => Number(londonHourFmt.format(new Date(iso)));
 
 const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
 /** Cosmetic estimate for the button label; the API returns the exact deposit. */
@@ -45,18 +76,23 @@ const depositEstimate = (slug: string) => {
   const m = s ? /\d+/.exec(s.price) : null;
   return m ? money((Number(m[0]) * 100) / 2) : "";
 };
-const CATEGORIES = [...new Set(SERVICES.map((s) => s.category))];
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+
+const pillItems: PillCategory[] = SERVICE_FILTERS.map((name) => ({ slug: name, name }));
 
 /**
- * Three-step booking wizard: treatment → date & time → details.
+ * Booking wizard: Treatment → Calendar → Details → held-booking confirmation.
  * Slots come from the database availability engine via /api/availability;
  * the created booking is a pending_payment hold that self-expires.
+ * Design: prototypes/zeekarh-booking-wizard.html (approved 2027-01-01), with
+ * the Calendar step ported from the newer v2 prototype (two-week grid).
  */
 export function BookingWizard({ presetService }: { presetService?: string }) {
   const [step, setStep] = useState<1 | 2 | 3>(presetService && SERVICES.some((s) => s.slug === presetService) ? 2 : 1);
   const [serviceSlug, setServiceSlug] = useState(
     presetService && SERVICES.some((s) => s.slug === presetService) ? presetService : ""
   );
+  const [cat, setCat] = useState("All");
   const [days, setDays] = useState<DayAvailability[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [date, setDate] = useState("");
@@ -65,16 +101,26 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [flags, setFlags] = useState<SafetyFlags>(EMPTY_FLAGS);
+  const [errs, setErrs] = useState<FieldErrors>({});
   const [agree, setAgree] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [formError, setFormError] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [holdEndsAt, setHoldEndsAt] = useState(0);
+  const [nowTick, setNowTick] = useState(0);
+
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   const service = SERVICES.find((s) => s.slug === serviceSlug);
 
-  const loadAvailability = useCallback(async (slug: string) => {
-    setDays(null);
+  const loadAvailability = useCallback(async (slug: string, opts?: { keep?: boolean }) => {
+    // keep: re-verify (Continue) — show the stale diary while checking rather
+    // than flashing an empty state; a fresh service pick clears it.
+    if (!opts?.keep) setDays(null);
     setLoadError("");
     try {
       const res = await fetch(`/api/availability?service=${encodeURIComponent(slug)}`);
@@ -95,23 +141,68 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The slot is re-verified when the user clicks Continue (see below), not in
-  // an effect — slots only need refreshing on demand, never on render.
+  // The slot is re-verified when the user clicks Continue (see goToDetails),
+  // not in an effect — slots only need refreshing on demand, never on render.
+
+  // Hold countdown — driven by the API's holdMinutes, ticking only while a
+  // confirmation is on screen. Computed from the clock, so tab sleeps can't
+  // stretch the hold. (nowTick is set alongside the confirmation in submit();
+  // the effect only starts the 1s interval.)
+  useEffect(() => {
+    if (!holdEndsAt) return;
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [holdEndsAt]);
 
   const pickService = (slug: string) => {
     setServiceSlug(slug);
     setDate("");
     setSlot("");
-    setLoadError("");
+    setErrs({});
+    setFormError("");
     setStep(2);
     void loadAvailability(slug);
   };
 
-  const openSlots = days?.filter((d) => d.slots.length > 0) ?? [];
+  const openDays = days?.filter((d) => d.slots.length > 0) ?? [];
   const chosenDay = days?.find((d) => d.date === date);
+  // Computed at step 3 against the (re-verified) diary — drives the takeover warning.
   const slotGone = step === 3 && !!slot && !(chosenDay?.slots ?? []).includes(slot);
+  const showDiary = !!days && openDays.length > 0;
+
+  /** Continue into details re-verifies the slot against a fresh diary. */
+  const goToDetails = async () => {
+    setRefreshing(true);
+    await loadAvailability(serviceSlug, { keep: true });
+    setRefreshing(false);
+    setStep(3);
+  };
+
+  /** Safety answers are interim: serialised into the existing notes payload.
+      Owner decision (2027-01-01): the long-term home is a consent form sent
+      after booking, so no schema change was made for them. */
+  const notesPayload = () => {
+    const ticked = (Object.keys(SAFETY_TAGS) as Array<keyof SafetyFlags>)
+      .filter((k) => flags[k])
+      .map((k) => SAFETY_TAGS[k]);
+    return [notes.trim(), ticked.length ? `Safety: ${ticked.join("; ")}` : ""]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 1000);
+  };
 
   const submit = async () => {
+    const nextErrs: FieldErrors = {};
+    if (name.trim().length < 2) nextErrs.name = true;
+    if ((phone.match(/\d/g) ?? []).length < 7) nextErrs.phone = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) nextErrs.email = true;
+    setErrs(nextErrs);
+    const firstInvalid = (["name", "phone", "email"] as const).find((k) => nextErrs[k]);
+    if (firstInvalid) {
+      const ref = { name: nameRef, phone: phoneRef, email: emailRef }[firstInvalid];
+      ref.current?.focus();
+      return;
+    }
     setFormError("");
     setSubmitting(true);
     try {
@@ -124,16 +215,23 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
           name,
           phone,
           email,
-          notes,
+          notes: notesPayload(),
           agreePolicy: agree,
         }),
       });
       const json = await res.json();
       if (res.status === 201) {
-        setConfirmation(json as Confirmation);
+        const conf = json as Confirmation;
+        setConfirmation(conf);
+        setHoldEndsAt(Date.now() + conf.holdMinutes * 60_000);
+        setNowTick(Date.now());
       } else {
         setFormError(json.error ?? "Something went wrong. Please try again.");
-        if (json.code === "SLOT_TAKEN" || json.code === "SLOT_INVALID") setStep(2);
+        if (json.code === "SLOT_TAKEN" || json.code === "SLOT_INVALID") {
+          setSlot("");
+          setStep(2);
+          void loadAvailability(serviceSlug); // fresh diary — the taken slot is gone
+        }
       }
     } catch {
       setFormError("Network problem — please try again.");
@@ -141,235 +239,479 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
     setSubmitting(false);
   };
 
-  if (confirmation) {
-    return (
-      <div className="bk-card bk-confirm" role="status">
-        <p className="bk-eyebrow">Booking held</p>
-        <h3 className="bk-confirm-title">You&rsquo;re in the diary.</h3>
-        <p className="bk-reference">
-          Reference <strong>{confirmation.reference}</strong>
-        </p>
-        <dl className="bk-summary">
-          <div>
-            <dt>Treatment</dt>
-            <dd>{confirmation.title}</dd>
-          </div>
-          <div>
-            <dt>When</dt>
-            <dd>{longWhen.format(new Date(confirmation.when))} (Leeds time)</dd>
-          </div>
-          <div>
-            <dt>Treatment price</dt>
-            <dd>{money(confirmation.pricePence)}</dd>
-          </div>
-          <div>
-            <dt>Deposit to confirm</dt>
-            <dd>{money(confirmation.depositPence)}</dd>
-          </div>
-        </dl>
-        {confirmation.checkoutUrl ? (
-          <a className="bk-submit bk-pay-btn" href={confirmation.checkoutUrl}>
-            Pay {money(confirmation.depositPence)} deposit now
-          </a>
-        ) : null}
-        <p className="bk-hold-note">
-          {confirmation.checkoutUrl
-            ? `Your slot is held for ${confirmation.holdMinutes} minutes. Paying the deposit confirms the booking — you'll come straight back to your status page afterwards.`
-            : `Your slot is held for ${confirmation.holdMinutes} minutes. Deposit payment by card is the very next feature on this page — we'll email ${email || "you"} your details either way.`}
-        </p>
-        <p className="bk-small">
-          Need to move or cancel later? <Link href="/book/manage">Manage your booking</Link> with
-          your reference and phone number.
-        </p>
-        <Link href="/" className="bk-submit bk-home-btn">
-          Back to home
-        </Link>
-      </div>
-    );
+  /** Full reset — "Book another treatment" (category filter stays). */
+  const resetAll = () => {
+    setStep(1);
+    setServiceSlug("");
+    setDays(null);
+    setLoadError("");
+    setDate("");
+    setSlot("");
+    setName("");
+    setPhone("");
+    setEmail("");
+    setNotes("");
+    setFlags(EMPTY_FLAGS);
+    setErrs({});
+    setAgree(false);
+    setSubmitting(false);
+    setRefreshing(false);
+    setFormError("");
+    setConfirmation(null);
+    setHoldEndsAt(0);
+    setNowTick(0);
+  };
+
+  /* ---------- derived calendar + slot data (step 2) ---------- */
+
+  const monthTitle = (() => {
+    if (!days?.length) return "";
+    const m0 = monthLongFmt.format(new Date(`${days[0].date}T12:00:00Z`));
+    const mL = monthLongFmt.format(new Date(`${days[days.length - 1].date}T12:00:00Z`));
+    return m0 === mL ? m0 : `${m0} – ${mL}`;
+  })();
+
+  // Two-week grid, Monday-first: blanks before the 1st, closed days (missing
+  // from the diary) blank, sold-out days muted, open days plain buttons.
+  const calCells: ReactNode[] = [];
+  if (showDiary && days) {
+    const byDate = new Map(days.map((d) => [d.date, d]));
+    const start = new Date(`${days[0].date}T12:00:00Z`);
+    const offset = (start.getUTCDay() + 6) % 7;
+    for (let i = 0; i < offset; i++) {
+      calCells.push(<span key={`blank-${i}`} className="bk-cal-blank" aria-hidden="true" />);
+    }
+    for (let d = 0; d < days.length; d++) {
+      const dt = new Date(start.getTime() + d * 86_400_000);
+      const iso = dt.toISOString().slice(0, 10);
+      const day = byDate.get(iso);
+      if (!day) {
+        calCells.push(
+          <span key={iso} className="bk-cal-blank" aria-hidden="true">
+            <span className="bk-cal-n">{dt.getUTCDate()}</span>
+          </span>
+        );
+        continue;
+      }
+      const label = dayNameFmt.format(dt);
+      if (day.slots.length === 0) {
+        calCells.push(
+          <span key={iso} className="bk-cal-cell bk-cal-none">
+            <span className="bk-cal-n" aria-hidden="true">{dt.getUTCDate()}</span>
+            <span className="bk-vh">— {label}, fully booked</span>
+          </span>
+        );
+        continue;
+      }
+      calCells.push(
+        <button
+          key={iso}
+          type="button"
+          className="bk-cal-cell"
+          aria-pressed={date === iso}
+          aria-label={`${label}, ${day.slots.length} ${day.slots.length === 1 ? "slot" : "slots"}`}
+          onClick={() => {
+            setDate(iso);
+            setSlot("");
+          }}
+        >
+          <span className="bk-cal-n" aria-hidden="true">{dt.getUTCDate()}</span>
+        </button>
+      );
+    }
   }
 
-  return (
-    <div className="bk-card">
-      <ol className="bk-steps" aria-label="Booking progress">
-        {["Treatment", "Date & time", "Your details"].map((label, i) => {
-          const n = (i + 1) as 1 | 2 | 3;
-          return (
-            <li
-              key={label}
-              className={`bk-step${step === n ? " active" : ""}${step > n ? " done" : ""}`}
-              aria-current={step === n ? "step" : undefined}
-            >
-              <span className="bk-step-num">{n}</span> {label}
-            </li>
-          );
-        })}
-      </ol>
+  const morningSlots = chosenDay?.slots.filter((s) => londonHour(s) < 12) ?? [];
+  const afternoonSlots = chosenDay?.slots.filter((s) => londonHour(s) >= 12) ?? [];
+  const scarce = !!chosenDay && chosenDay.slots.length <= 2;
+  const scarceTag = chosenDay?.slots.length === 1 ? "last one" : "2 left";
+  const chosenDayLabel = chosenDay ? dayNameFmt.format(new Date(`${chosenDay.date}T12:00:00Z`)) : "";
 
+  const slotPill = (s: string) => (
+    <button key={s} type="button" className="bk-slot" aria-pressed={slot === s} onClick={() => setSlot(s)}>
+      <span className="bk-slot-time">{slotTime.format(new Date(s))}</span>
+      {scarce ? <span className="bk-slot-tag">{scarceTag}</span> : null}
+    </button>
+  );
+
+  const holdTotalSec = confirmation ? confirmation.holdMinutes * 60 : 0;
+  const holdLeft = holdEndsAt
+    ? Math.max(0, Math.min(holdTotalSec, Math.floor((holdEndsAt - nowTick) / 1000)))
+    : 0;
+  const holdFrac = holdTotalSec > 0 ? holdLeft / holdTotalSec : 0;
+
+  /* ---------- render ---------- */
+
+  const groups = cat === "All" ? SERVICE_FILTERS.filter((c) => c !== "All") : [cat];
+
+  const stepPanes = (
+    <>
       {step === 1 && (
-        <div className="bk-step-body">
-          <p className="bk-lead">Choose your treatment.</p>
-          {CATEGORIES.map((cat) => (
-            <div key={cat} className="bk-cat">
-              <p className="bk-cat-name">{cat}</p>
-              <ul className="bk-svc-list">
-                {SERVICES.filter((s) => s.category === cat).map((s) => (
-                  <li key={s.slug}>
-                    <button type="button" className="bk-svc" onClick={() => pickService(s.slug)}>
-                      <span className="bk-svc-main">
-                        <span className="bk-svc-title">{s.title}</span>
-                        <span className="bk-svc-dur">{s.duration}</span>
-                      </span>
-                      <span className="bk-svc-price">{s.price}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <>
+          <h3 className="bk-vh">Choose your treatment</h3>
+          <button type="button" className="bk-consult" onClick={() => pickService(CONSULT_SLUG)}>
+            <span>
+              <span className="bk-consult-tag">New here?</span>
+              <span className="bk-consult-title">New Client Consultation &amp; Treatment</span>
+              <span className="bk-consult-sub">
+                We assess your skin and finish with a 45-min express facial — the easy first visit.
+              </span>
+            </span>
+            <span className="bk-consult-price">
+              £140<small>1 h 20 min</small>
+            </span>
+          </button>
+          <CategoryPillBar items={pillItems} activeSlug={cat} onSelect={setCat} />
+          {groups.map((c) => {
+            const list = SERVICES.filter((s) => s.category === c && s.slug !== CONSULT_SLUG);
+            if (list.length === 0) return null;
+            return (
+              <section key={c}>
+                <p className="bk-cat-name">{c}</p>
+                <ul className="bk-svc-list">
+                  {list.map((s) => (
+                    <li key={s.slug}>
+                      <button type="button" className="bk-svc" onClick={() => pickService(s.slug)}>
+                        <span className="bk-svc-main">
+                          <span className="bk-svc-title">{s.title}</span>
+                          <span className="bk-svc-meta">
+                            <span className="bk-svc-dur">{s.duration}</span>
+                            {s.tag ? <span className="bk-svc-note">· {s.tag}</span> : null}
+                          </span>
+                        </span>
+                        <span className="bk-svc-end">
+                          <span className="bk-svc-price">{s.price}</span>
+                          <svg className="bk-svc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                            <path d="M9 6l6 6-6 6" />
+                          </svg>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </>
       )}
 
       {step === 2 && (
-        <div className="bk-step-body">
+        <>
           <button type="button" className="bk-back" onClick={() => setStep(1)}>
             ← Change treatment
           </button>
-          <p className="bk-lead">
-            <strong>{service?.title}</strong> · {service?.duration} · {service?.price}
-          </p>
-
-          {loadError && <p className="bk-error">{loadError}</p>}
+          {service && (
+            <p className="bk-ctx-chip">
+              Booking <strong>{service.title}</strong> · {service.duration} · {service.price}
+            </p>
+          )}
+          {formError && <p className="bk-error" role="alert">{formError}</p>}
+          {loadError && <p className="bk-error" role="alert">{loadError}</p>}
           {!days && !loadError && <p className="bk-loading">Checking the diary…</p>}
-
-          {days && openSlots.length === 0 && (
+          {days && openDays.length === 0 && (
             <p className="bk-loading">
               No bookable times in the next two weeks — please try another treatment, or get in
               touch via the <Link href="/contact">contact page</Link>.
             </p>
           )}
 
-          {days && openSlots.length > 0 && (
+          {showDiary && (
             <>
-              <p className="bk-label">Pick a day</p>
-              <div className="bk-days" role="group" aria-label="Choose a day">
-                {days.map((d) => {
-                  const disabled = d.slots.length === 0;
-                  return (
-                    <button
-                      key={d.date}
-                      type="button"
-                      className={`bk-chip${date === d.date ? " active" : ""}`}
-                      disabled={disabled}
-                      aria-pressed={date === d.date}
-                      onClick={() => {
-                        setDate(d.date);
-                        setSlot("");
-                      }}
-                    >
-                      {chipDay.format(new Date(`${d.date}T12:00:00Z`))}
-                    </button>
-                  );
-                })}
+              <p className="bk-cal-month">
+                {monthTitle} · {days?.length ?? 0} days
+              </p>
+              <div className="bk-cal" role="group" aria-label="Choose a day">
+                {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+                  <span key={d} className="bk-cal-dow" aria-hidden="true">
+                    {d}
+                  </span>
+                ))}
+                {calCells}
               </div>
 
               {chosenDay && (
                 <>
-                  <p className="bk-label">Pick a time</p>
+                  <p className="bk-label">Pick a time · {chosenDayLabel}</p>
                   <div className="bk-slots" role="group" aria-label="Choose a time">
-                    {chosenDay.slots.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        className={`bk-slot${slot === s ? " active" : ""}`}
-                        aria-pressed={slot === s}
-                        onClick={() => setSlot(s)}
-                      >
-                        {slotTime.format(new Date(s))}
-                      </button>
-                    ))}
+                    {morningSlots.length > 0 && (
+                      <>
+                        <p className="bk-cat-name">Morning</p>
+                        {morningSlots.map(slotPill)}
+                      </>
+                    )}
+                    {afternoonSlots.length > 0 && (
+                      <>
+                        <p className="bk-cat-name">Afternoon</p>
+                        {afternoonSlots.map(slotPill)}
+                      </>
+                    )}
                   </div>
                 </>
               )}
 
               {slot && (
-                <button
-                  type="button"
-                  className="bk-submit"
-                  onClick={async () => {
-                    // Fresh slots before the details step: the diary may have moved.
-                    setRefreshing(true);
-                    await loadAvailability(serviceSlug);
-                    setRefreshing(false);
-                    setStep(3);
-                  }}
-                  disabled={refreshing}
-                >
-                  {refreshing ? "Checking the diary…" : "Continue"}
+                <button type="button" className="bk-submit" onClick={goToDetails} disabled={refreshing}>
+                  {refreshing ? "Checking the diary…" : `Continue — ${longWhen.format(new Date(slot))}`}
                 </button>
               )}
+              <p className="bk-diary-note">Times are UK time — days without openings can&rsquo;t be selected.</p>
             </>
           )}
-        </div>
+        </>
       )}
 
       {step === 3 && (
-        <div className="bk-step-body">
-          <button type="button" className="bk-back" onClick={() => setStep(2)}>
-            ← Change time
-          </button>
-          <p className="bk-lead">
-            <strong>{service?.title}</strong> — {slot ? longWhen.format(new Date(slot)) : ""} (Leeds
-            time)
-          </p>
-          {slotGone && (
-            <p className="bk-error">
-              That time was taken while you were typing — please pick another slot.
+        <div className="bk-detail-grid">
+          <div>
+            <button type="button" className="bk-back" onClick={() => setStep(2)}>
+              ← Change time
+            </button>
+            <p className="bk-lead">Nearly there — your details, and a quick safety check.</p>
+            {slotGone && (
+              <p className="bk-error" role="alert">
+                That time was taken while you were reading — please pick another slot.
+              </p>
+            )}
+            <div className="bk-form">
+              <label className="bk-field" htmlFor="bk-name">
+                <span>Full name</span>
+                <input
+                  id="bk-name"
+                  ref={nameRef}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  maxLength={120}
+                  aria-invalid={errs.name ? true : undefined}
+                  aria-describedby="bk-name-err"
+                />
+                <p className={`bk-field-error${errs.name ? " show" : ""}`} id="bk-name-err" role="alert">
+                  Please tell us your name.
+                </p>
+              </label>
+              <label className="bk-field" htmlFor="bk-phone">
+                <span>Phone (WhatsApp works)</span>
+                <input
+                  id="bk-phone"
+                  ref={phoneRef}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={20}
+                  aria-invalid={errs.phone ? true : undefined}
+                  aria-describedby="bk-phone-err"
+                />
+                <p className={`bk-field-error${errs.phone ? " show" : ""}`} id="bk-phone-err" role="alert">
+                  That phone number doesn&rsquo;t look complete.
+                </p>
+              </label>
+              <label className="bk-field" htmlFor="bk-email">
+                <span>Email</span>
+                <input
+                  id="bk-email"
+                  ref={emailRef}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={200}
+                  aria-invalid={errs.email ? true : undefined}
+                  aria-describedby="bk-email-err"
+                />
+                <p className={`bk-field-error${errs.email ? " show" : ""}`} id="bk-email-err" role="alert">
+                  That email address doesn&rsquo;t look right.
+                </p>
+              </label>
+              <label className="bk-field">
+                <span>
+                  Anything we should know? <em>(optional)</em>
+                </span>
+                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} />
+              </label>
+              <fieldset className="bk-safety">
+                <legend>Safety check</legend>
+                {(Object.keys(SAFETY_LABELS) as Array<keyof SafetyFlags>).map((key) => (
+                  <label key={key} className="bk-safety-label">
+                    <input
+                      type="checkbox"
+                      checked={flags[key]}
+                      onChange={(e) => setFlags({ ...flags, [key]: e.target.checked })}
+                    />
+                    <span>{SAFETY_LABELS[key]}</span>
+                  </label>
+                ))}
+                <p className="bk-safety-hint">
+                  Anything ticking is fine to bring — we&rsquo;ll confirm what&rsquo;s safe at your
+                  visit; it may change which treatment we can do.
+                </p>
+              </fieldset>
+              <label className="bk-agree">
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+                <span>
+                  I understand this booking is for a specific date and time, and that changes or
+                  cancellations need at least 24 hours&rsquo; notice.
+                </span>
+              </label>
+            </div>
+            {formError && <p className="bk-error" role="alert">{formError}</p>}
+            <button
+              type="button"
+              className="bk-submit bk-block"
+              onClick={submit}
+              disabled={submitting || slotGone || !agree}
+            >
+              {submitting ? "Holding your slot…" : `Hold my slot — deposit ${depositEstimate(serviceSlug)}`}
+            </button>
+            <p className="bk-small">
+              We only use your details to manage your booking — see our <Link href="/privacy">privacy notice</Link>.
+              Paying the deposit confirms the booking; the balance is due at your appointment.
             </p>
-          )}
-
-          <div className="bk-form">
-            <label className="bk-field">
-              <span>Full name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} />
-            </label>
-            <label className="bk-field">
-              <span>Phone (WhatsApp works)</span>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} />
-            </label>
-            <label className="bk-field">
-              <span>Email</span>
-              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" maxLength={200} />
-            </label>
-            <label className="bk-field">
-              <span>
-                Anything we should know? <em>(optional)</em>
-              </span>
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} />
-            </label>
-            <label className="bk-agree">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-              <span>
-                I understand this booking is for a specific date and time, and that changes or
-                cancellations need at least 24 hours&rsquo; notice.
-              </span>
-            </label>
           </div>
+          <aside className="bk-rail" aria-label="Booking summary">
+            <p className="bk-rail-title">Your booking</p>
+            <p className="bk-rail-treatment">{service?.title}</p>
+            <p className="bk-rail-when">
+              {slot ? `${longWhen.format(new Date(slot))} (Leeds time)` : ""}
+            </p>
+            <dl className="bk-rail-rows">
+              <div>
+                <dt>Duration</dt>
+                <dd>{service?.duration}</dd>
+              </div>
+              <div>
+                <dt>Treatment</dt>
+                <dd>{service?.price}</dd>
+              </div>
+              <div className="bk-deposit">
+                <dt>Deposit</dt>
+                <dd>{depositEstimate(serviceSlug)}</dd>
+              </div>
+            </dl>
+            <p className="bk-rail-note">
+              The deposit holds your slot and comes off the treatment price. Free to move or cancel
+              with 24 hours&rsquo; notice.
+            </p>
+            <button type="button" className="bk-rail-change" onClick={() => setStep(2)}>
+              Change time
+            </button>
+          </aside>
+        </div>
+      )}
+    </>
+  );
 
-          {formError && <p className="bk-error">{formError}</p>}
+  const confirmPane = confirmation && (
+    <div className="bk-confirm" role="status">
+      <p className="bk-eyebrow">Booking held</p>
+      <h3 className="bk-confirm-title">You&rsquo;re in the diary.</h3>
+      <p className="bk-reference">
+        Reference <strong>{confirmation.reference}</strong>
+      </p>
+      <dl className="bk-summary">
+        <div>
+          <dt>Treatment</dt>
+          <dd>{confirmation.title}</dd>
+        </div>
+        <div>
+          <dt>When</dt>
+          <dd>{longWhen.format(new Date(confirmation.when))} (Leeds time)</dd>
+        </div>
+        <div>
+          <dt>Treatment price</dt>
+          <dd>{money(confirmation.pricePence)}</dd>
+        </div>
+        <div>
+          <dt>Deposit to confirm</dt>
+          <dd>{money(confirmation.depositPence)}</dd>
+        </div>
+      </dl>
+      {confirmation.checkoutUrl ? (
+        <a className="bk-submit bk-block bk-pay-btn" href={confirmation.checkoutUrl}>
+          Pay {money(confirmation.depositPence)} deposit now
+        </a>
+      ) : null}
+      <div className="bk-hold">
+        <p>
+          {/* The ticking mm:ss would chatter screen readers inside the live
+              region — sighted users get the countdown, SR users the static fact. */}
+          <span className="bk-vh">Your slot is held for {confirmation.holdMinutes} minutes.</span>
+          <span aria-hidden="true">
+            {confirmation.checkoutUrl ? (
+              holdLeft > 0 ? (
+                <>
+                  Your slot is held for <strong>{mmss(holdLeft)}</strong>. Paying the deposit
+                  confirms the booking — free to move or cancel with 24 hours&rsquo; notice.
+                </>
+              ) : (
+                <>
+                  The hold has expired — the slot may have been released. If payment doesn&rsquo;t
+                  go through, please book again.
+                </>
+              )
+            ) : holdLeft > 0 ? (
+              <>
+                Your slot is held for <strong>{mmss(holdLeft)}</strong>. Deposit payment by card is
+                the very next feature on this page — we&rsquo;ll email {email || "you"} your
+                details either way.
+              </>
+            ) : (
+              <>The hold has expired — please book again to pick a fresh slot.</>
+            )}
+          </span>
+        </p>
+        <div className="bk-hold-bar" aria-hidden="true">
+          <span style={{ transform: `scaleX(${holdFrac})` }} />
+        </div>
+      </div>
+      <p className="bk-small">
+        Need to move or cancel later? <Link href="/book/manage">Manage your booking</Link> with your
+        reference and phone number.
+      </p>
+      <button type="button" className="bk-submit" onClick={resetAll}>
+        Book another treatment
+      </button>
+    </div>
+  );
 
-          <button
-            type="button"
-            className="bk-submit"
-            onClick={submit}
-            disabled={submitting || slotGone || !agree || !name || !phone || !email}
-          >
-            {submitting ? "Holding your slot…" : `Hold my slot — deposit ${depositEstimate(serviceSlug)}`}
-          </button>
-          <p className="bk-small">
-            We only use your details to manage your booking — see our{" "}
-            <Link href="/privacy">privacy notice</Link>. Paying the deposit confirms the booking;
-            the balance is due at your appointment.
-          </p>
+  return (
+    <div className="bk-card">
+      <header className="bk-wiz-head">
+        <div className="bk-bar" aria-hidden="true">
+          <span className="bk-bar-fill" style={{ transform: `scaleX(${Math.min(step, 3) / 3})` }} />
+        </div>
+        <ol className="bk-steps" aria-label="Booking progress">
+          {STEP_LABELS.map((label, i) => {
+            const n = (i + 1) as 1 | 2 | 3;
+            return (
+              <li
+                key={label}
+                className={`bk-step${step === n ? " active" : ""}${step > n ? " done" : ""}`}
+                aria-current={step === n ? "step" : undefined}
+              >
+                <span className="bk-step-num">
+                  <span className="bk-n">{n}</span>
+                  <svg className="bk-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                    <path d="M5 13l4 4 10-11" />
+                  </svg>
+                </span>
+                <span className="bk-step-word">{label}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </header>
+      {confirmPane ? (
+        <div className="bk-narrow">
+          <div className="bk-pane" key="confirm">
+            {confirmPane}
+          </div>
+        </div>
+      ) : (
+        <div className={`bk-pane${step === 3 ? "" : " bk-narrow"}`} key={step}>
+          {stepPanes}
         </div>
       )}
     </div>

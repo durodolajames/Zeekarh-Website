@@ -33,13 +33,26 @@ export default async function BookPage({
             pointerEvents: "none",
           }}
         />
+        <div
+          className="hero-bg-circle"
+          style={{
+            width: 260,
+            height: 260,
+            right: 40,
+            top: -180,
+            position: "absolute",
+            borderRadius: "50%",
+            border: "1px solid rgba(245,222,200,0.08)",
+            pointerEvents: "none",
+          }}
+        />
         <div className="book-hero-inner">
           <p
             style={{
-              fontSize: "0.62rem",
+              fontSize: "0.75rem",
               letterSpacing: "0.28em",
               textTransform: "uppercase",
-              color: "rgba(245,222,200,0.35)",
+              color: "rgba(245,222,200,0.68)",
               fontWeight: 300,
               marginBottom: "1.2rem",
             }}
@@ -49,7 +62,7 @@ export default async function BookPage({
           <h1
             style={{
               fontFamily: "var(--font-playfair, 'Playfair Display'), serif",
-              fontSize: "clamp(2.2rem,5vw,4rem)",
+              fontSize: "clamp(2.2rem,5vw,3.6rem)",
               fontStyle: "italic",
               fontWeight: 400,
               color: "#F5DEC8",
@@ -61,10 +74,10 @@ export default async function BookPage({
           </h1>
           <p
             style={{
-              fontSize: "0.85rem",
+              fontSize: "0.9rem",
               fontWeight: 300,
-              color: "rgba(245,222,200,0.45)",
-              lineHeight: 1.9,
+              color: "rgba(245,222,200,0.72)",
+              lineHeight: 1.8,
               marginBottom: 0,
             }}
           >

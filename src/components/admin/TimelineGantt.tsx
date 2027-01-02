@@ -50,6 +50,7 @@ export function TimelineGantt() {
     bookings: GanttBooking[];
     blocks: GanttBlock[];
   } | null>(null);
+  const [weekCounts, setWeekCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [prefill, setPrefill] = useState<Prefill>(null);
   const [picked, setPicked] = useState<GanttBooking | null>(null);
@@ -66,6 +67,20 @@ export function TimelineGantt() {
       await load();
     })();
   }, [load]);
+
+  // Week strip load bars — one ranged query for the 3 days either side.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const res = await fetch(`/api/admin/timeline?week=${date}`);
+      if (!res.ok) return;
+      const json = (await res.json()) as { counts?: Record<string, number> };
+      if (live && json.counts) setWeekCounts(json.counts);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [date]);
 
   const isToday = date === londonToday();
   const dow = new Date(`${date}T12:00:00Z`).getDay();
@@ -126,6 +141,30 @@ export function TimelineGantt() {
         <button type="button" className="admin-submit" onClick={() => setPrefill({ date, time: `${pad(open)}:00` })}>
           + New booking
         </button>
+      </div>
+
+      <div className="weekstrip" role="group" aria-label="Pick a day">
+        {[-3, -2, -1, 0, 1, 2, 3].map((n) => {
+          const dayIso = addDays(date, n);
+          const dt = new Date(`${dayIso}T12:00:00Z`);
+          const count = weekCounts[dayIso] ?? 0;
+          return (
+            <button
+              key={dayIso}
+              type="button"
+              className={`wk${dayIso === date ? " active" : ""}`}
+              aria-pressed={dayIso === date}
+              aria-label={`${DAY_NAMES[dt.getUTCDay()]}, ${count} booking${count === 1 ? "" : "s"}`}
+              onClick={() => setDate(dayIso)}
+            >
+              <span className="wk-d">{DAY_NAMES[dt.getUTCDay()].slice(0, 3)}</span>
+              <span className="wk-n">{dt.getUTCDate()}</span>
+              <span className="wk-load" aria-hidden="true">
+                <i style={{ width: `${Math.min(count * 34, 100)}%` }} />
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {loading && <p className="admin-empty">Loading the diary…</p>}

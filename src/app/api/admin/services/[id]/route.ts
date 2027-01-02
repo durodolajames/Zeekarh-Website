@@ -3,7 +3,7 @@ import { requireOwnerRequest, unauthorised } from "@/lib/admin-api";
 
 /**
  * PATCH /api/admin/services/[id] — edit any combination of editable fields.
- * Body: { name?, description?, price_pence?, duration_minutes?, deposit_pence?,
+ * Body: { name?, description?, image_url?, price_pence?, duration_minutes?, deposit_pence?,
  *         buffer_before_min?, buffer_after_min?, is_active?, sort_order? }
  */
 export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -36,6 +36,16 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
   }
   if (body.description !== undefined) {
     patch.description = String(body.description).trim() || null;
+  }
+  if (body.image_url !== undefined) {
+    const url = String(body.image_url).trim();
+    if (url && !url.startsWith("/") && !/^https?:\/\//i.test(url)) {
+      return NextResponse.json(
+        { error: "Photo must be a path under /images/ or an http(s) URL." },
+        { status: 400 },
+      );
+    }
+    patch.image_url = url || null;
   }
   for (const key of ["price_pence", "duration_minutes", "deposit_pence", "buffer_before_min", "buffer_after_min", "sort_order"]) {
     if (body[key] !== undefined) {

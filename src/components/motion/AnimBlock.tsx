@@ -8,13 +8,21 @@ function useInView() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Reveal once: the element fades up the first time it enters the viewport
+    // and is then left alone. The old observer mirrored isIntersecting in both
+    // directions, which re-hid content every time it scrolled out — fast
+    // scrollers saw blank patches and the closing CTAs rendered empty.
     const obs = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.unobserve(entry.target);
+        }
+      },
       { threshold: 0, rootMargin: "0px 0px -40px 0px" },
     );
     obs.observe(el);
     return () => {
-      obs.unobserve(el);
       obs.disconnect();
     };
   }, []);

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LogoutButton } from "@/components/admin/AccountControls";
 import { adminLondonDay, addDays, londonDayBounds, requireOwner } from "@/lib/admin";
 
@@ -102,7 +103,12 @@ export default async function AdminPage() {
     <>
       <div className="admin-head">
         <h1>Good day, {ownerName.split(" ")[0]}.</h1>
-        <LogoutButton />
+        <div className="admin-head-actions">
+          <Link href="/admin/calendar" className="admin-mini">
+            Open calendar
+          </Link>
+          <LogoutButton />
+        </div>
       </div>
 
       <div className="admin-stats">

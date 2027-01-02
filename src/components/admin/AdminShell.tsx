@@ -6,25 +6,52 @@ import { usePathname } from "next/navigation";
 
 /**
  * Admin shell: left sidebar on desktop, bottom tab bar on mobile —
- * mirroring the reference app's layout. All admin pages nest inside it.
+ * mirroring prototypes/zeekarh-admin-redesign.html. All admin pages nest inside it.
  */
-const PRIMARY = [
-  { label: "Diary", href: "/admin" },
-  { label: "Bookings", href: "/admin/bookings" },
-  { label: "Timeline", href: "/admin/calendar" },
-  { label: "Clients", href: "/admin/clients" },
-  { label: "Payments", href: "/admin/payments" },
+const GROUPS: { heading: string; items: { label: string; href: string }[] }[] = [
+  {
+    heading: "Today",
+    items: [
+      { label: "Diary", href: "/admin" },
+      { label: "Calendar", href: "/admin/calendar" },
+      { label: "Bookings", href: "/admin/bookings" },
+    ],
+  },
+  {
+    heading: "Money",
+    items: [
+      { label: "Payments", href: "/admin/payments" },
+      { label: "Expenses", href: "/admin/expenses" },
+      { label: "Reports", href: "/admin/reports" },
+    ],
+  },
+  {
+    heading: "Clinic",
+    items: [
+      { label: "Service menu", href: "/admin/services" },
+      { label: "Clients", href: "/admin/clients" },
+      { label: "Testimonials", href: "/admin/testimonials" },
+      { label: "Gallery", href: "/admin/gallery" },
+    ],
+  },
+  {
+    heading: "Setup",
+    items: [
+      { label: "Hours & blocks", href: "/admin/calendar#rules" },
+      { label: "Settings", href: "/admin/settings" },
+      { label: "Audit log", href: "/admin/audit" },
+    ],
+  },
 ];
 
-const SECONDARY = [
-  { label: "Service menu", href: "/admin/services" },
-  { label: "Testimonials", href: "/admin/testimonials" },
-  { label: "Gallery", href: "/admin/gallery" },
-  { label: "Hours & blocks", href: "/admin/calendar#rules" },
-  { label: "Settings", href: "/admin/settings" },
-  { label: "Reports", href: "/admin/reports" },
-  { label: "Expenses", href: "/admin/expenses" },
-  { label: "Audit log", href: "/admin/audit" },
+const ALL_ITEMS = GROUPS.flatMap((g) => g.items);
+
+const TABBAR = [
+  { label: "Diary", href: "/admin" },
+  { label: "Bookings", href: "/admin/bookings" },
+  { label: "Calendar", href: "/admin/calendar" },
+  { label: "Clients", href: "/admin/clients" },
+  { label: "Payments", href: "/admin/payments" },
 ];
 
 const isActive = (pathname: string, href: string) =>
@@ -55,10 +82,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           Zeekarh <em>Admin</em>
         </Link>
         <nav className="admin-side-nav">
-          <p className="admin-side-heading">Clinic</p>
-          {PRIMARY.map(navLink)}
-          <p className="admin-side-heading">Back office</p>
-          {SECONDARY.map(navLink)}
+          {GROUPS.map((group) => (
+            <div key={group.heading}>
+              <p className="admin-side-heading">{group.heading}</p>
+              {group.items.map(navLink)}
+            </div>
+          ))}
         </nav>
         <div className="admin-side-footer">
           <Link href="/" target="_blank" className="admin-side-link">
@@ -74,7 +103,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom tab bar */}
       <nav className="admin-tabbar">
-        {PRIMARY.map((item) => (
+        {TABBAR.map((item) => (
           <Link
             key={item.href}
             href={item.href}
@@ -94,7 +123,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       {expanded && (
         <div className="admin-more-sheet" onClick={() => setExpanded(false)}>
-          {SECONDARY.map((item) => (
+          {ALL_ITEMS.filter((item) => !TABBAR.some((t) => t.href === item.href)).map((item) => (
             <Link key={item.href} href={item.href} className="admin-more-link">
               {item.label}
             </Link>

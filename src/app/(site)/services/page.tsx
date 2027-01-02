@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AnimBlock } from "@/components/motion/AnimBlock";
 import { ServicesExplorer } from "@/components/services/ServicesExplorer";
-import { SERVICES } from "@/data/services";
+import { getPublicServices } from "@/lib/public-catalog";
 import "@/components/services/services.css";
 
 export const metadata: Metadata = {
@@ -13,20 +13,25 @@ export const metadata: Metadata = {
   openGraph: { title: "Services | Zeekarh Cosmetics", url: "/services" },
 };
 
-export default function ServicesPage() {
+// The menu is read from the services table on every request so admin edits
+// (prices, names, durations) show immediately.
+export const revalidate = 0;
+
+export default async function ServicesPage() {
+  const services = await getPublicServices();
   return (
     <>
-      <ServicesExplorer services={SERVICES} />
+      <ServicesExplorer services={services} />
 
       <section className="svcs-cta-section">
         <AnimBlock>
           <p
             style={{
-              fontSize: "0.62rem",
-              letterSpacing: "0.28em",
+              fontSize: "0.75rem",
+              letterSpacing: "0.2em",
               textTransform: "uppercase",
-              color: "rgba(245,222,200,0.3)",
-              fontWeight: 300,
+              color: "rgba(245,222,200,0.6)",
+              fontWeight: 500,
               marginBottom: "1.2rem",
             }}
           >
@@ -50,11 +55,10 @@ export default function ServicesPage() {
         <AnimBlock delay="d2">
           <p
             style={{
-              fontSize: "0.85rem",
+              fontSize: "0.875rem",
               fontWeight: 300,
-              color: "rgba(245,222,200,0.45)",
+              color: "rgba(245,222,200,0.6)",
               lineHeight: 1.9,
-              marginBottom: "2rem",
               maxWidth: 460,
               margin: "0 auto 2rem",
             }}

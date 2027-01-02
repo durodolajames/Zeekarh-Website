@@ -4,18 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { createClient } from "@/lib/supabase/server";
+import { getPublicServices } from "@/lib/public-catalog";
 import { SITE } from "@/data/site";
-import { SERVICES, serviceImage } from "@/data/services";
+import { serviceImage } from "@/data/services";
 import "@/components/services/services.css";
 
-// ISR: admin edits (description, FAQs) appear on the public page within
-// five minutes; unknown slugs are still 404s, never per-request lookups.
-export const revalidate = 300;
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return SERVICES.map(({ slug }) => ({ slug }));
-}
+// Live like /services: the catalogue (name, price, duration) comes from the
+// services table every request, so admin edits show immediately. FAQs and
+// description overrides live in the DB too and are fetched below.
+export const revalidate = 0;
 
 export async function generateMetadata({
   params,
@@ -23,7 +20,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const service = SERVICES.find((s) => s.slug === slug);
+  const services = await getPublicServices();
+  const service = services.find((s) => s.slug === slug);
   if (!service) return {};
   return {
     title: `${service.title} — ${service.price}`,
@@ -43,22 +41,21 @@ export default async function ServiceDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = SERVICES.find((s) => s.slug === slug);
+  const services = await getPublicServices();
+  const service = services.find((s) => s.slug === slug);
   if (!service) notFound();
 
-  // Admin-editable bits live in the database: description override + FAQs.
-  // Any failure (table missing, DB down) falls back to the static copy.
-  let dbDescription: string | null = null;
+  // Admin-editable FAQs live in the database (the description override is
+  // already merged into the catalog). Any failure falls back quietly.
   let faqs: { id: string; question: string; answer: string }[] = [];
   try {
     const supabase = await createClient();
     const { data: row } = await supabase
       .from("services")
-      .select("id, description")
+      .select("id")
       .eq("slug", slug)
-      .maybeSingle<{ id: string; description: string | null }>();
+      .maybeSingle<{ id: string }>();
     if (row) {
-      if (row.description) dbDescription = row.description;
       const { data: faqRows } = await supabase
         .from("service_faqs")
         .select("id, question, answer")
@@ -67,7 +64,7 @@ export default async function ServiceDetailPage({
       faqs = (faqRows as typeof faqs) ?? [];
     }
   } catch {
-    // fall back to the static copy
+    // FAQs stay empty rather than breaking the page
   }
 
   return (
@@ -118,7 +115,7 @@ export default async function ServiceDetailPage({
                 <span className="svc-detail-price">{service.price}</span>
                 <span className="svc-detail-duration">⏱ {service.duration}</span>
               </p>
-              <p className="svc-detail-desc">{dbDescription ?? service.description}</p>
+              <p className="svc-detail-desc">{service.description}</p>
               {faqs.length > 0 && (
                 <div className="svc-detail-faqs">
                   <h2 className="svc-detail-faqs-h">Common questions</h2>

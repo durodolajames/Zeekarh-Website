@@ -15,7 +15,8 @@ export async function GET() {
 
 /**
  * POST /api/admin/services — create a treatment.
- * Body: { slug?, name, categorySlug, price_pence, duration_minutes, description?, deposit_pence? }
+ * Body: { slug?, name, categorySlug | category_id, price_pence, duration_minutes,
+ *         description?, image_url?, deposit_pence? }
  */
 export async function POST(request: Request) {
   const supabase = await requireOwnerRequest();
@@ -41,12 +42,24 @@ export async function POST(request: Request) {
       ? body.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-")
       : name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-  const { data: cat } = await supabase
-    .from("service_categories")
-    .select("id")
-    .eq("slug", categorySlug)
-    .maybeSingle<{ id: string }>();
-  if (!cat) return NextResponse.json({ error: "Pick a category." }, { status: 400 });
+  // Accept either the category's slug or its id (the drawer + duplicate send the id).
+  let catId: string | null = null;
+  if (typeof body.category_id === "string" && body.category_id) {
+    const { data: cat } = await supabase
+      .from("service_categories")
+      .select("id")
+      .eq("id", body.category_id)
+      .maybeSingle<{ id: string }>();
+    catId = cat?.id ?? null;
+  } else if (categorySlug) {
+    const { data: cat } = await supabase
+      .from("service_categories")
+      .select("id")
+      .eq("slug", categorySlug)
+      .maybeSingle<{ id: string }>();
+    catId = cat?.id ?? null;
+  }
+  if (!catId) return NextResponse.json({ error: "Pick a category." }, { status: 400 });
 
   const { data: maxRow } = await supabase
     .from("services")
@@ -60,8 +73,9 @@ export async function POST(request: Request) {
     .insert({
       slug,
       name,
-      category_id: cat.id,
+      category_id: catId,
       description: typeof body.description === "string" ? body.description.trim() || null : null,
+      image_url: typeof body.image_url === "string" ? body.image_url.trim() || null : null,
       price_pence: price,
       duration_minutes: duration,
       deposit_pence: Math.max(0, Math.round(Number(body.deposit_pence) || 0)),

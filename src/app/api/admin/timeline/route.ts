@@ -1,17 +1,48 @@
 import { NextResponse } from "next/server";
-import { londonDayBounds } from "@/lib/admin";
+import { addDays, londonDayBounds } from "@/lib/admin";
 import { requireOwnerRequest, unauthorised } from "@/lib/admin-api";
 
 /**
  * GET /api/admin/timeline?date=YYYY-MM-DD
  * Everything the day gantt needs: working window, bookings (with buffers),
  * blocked stretches and the timezone. Day boundaries are London time.
+ *
+ * GET /api/admin/timeline?week=YYYY-MM-DD
+ * Booking counts for the three days either side of `week` — feeds the
+ * calendar screen's week strip load bars. One ranged query, no per-day fetches.
  */
 export async function GET(request: Request) {
   const supabase = await requireOwnerRequest();
   if (!supabase) return unauthorised();
 
-  const dateParam = new URL(request.url).searchParams.get("date");
+  const params = new URL(request.url).searchParams;
+  const dateParam = params.get("date");
+  const weekParam = params.get("week");
+
+  if (weekParam && /^\d{4}-\d{2}-\d{2}$/.test(weekParam)) {
+    const { start } = londonDayBounds(addDays(weekParam, -3));
+    const { end } = londonDayBounds(addDays(weekParam, 4));
+    const q = await supabase
+      .from("bookings")
+      .select("scheduled_at")
+      .gte("scheduled_at", start)
+      .lt("scheduled_at", end)
+      .neq("status", "cancelled");
+    if (q.error) return NextResponse.json({ error: q.error.message }, { status: 500 });
+    const counts: Record<string, number> = {};
+    for (let i = -3; i <= 3; i++) counts[addDays(weekParam, i)] = 0;
+    for (const row of q.data ?? []) {
+      const day = String(row.scheduled_at).slice(0, 10);
+      // scheduled_at is an instant; bucket it by its London calendar day.
+      const londonDay = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date(row.scheduled_at));
+      if (day in counts) counts[day] += 1;
+      else if (londonDay in counts) counts[londonDay] += 1;
+    }
+    return NextResponse.json({ week: weekParam, counts });
+  }
+
   const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null;
   if (!date) return NextResponse.json({ error: "Send ?date=YYYY-MM-DD." }, { status: 400 });
 

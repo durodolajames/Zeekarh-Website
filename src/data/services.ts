@@ -55,7 +55,10 @@ export const CATEGORY_IMAGES: Record<ServiceCategory, string> = {
 };
 
 export function serviceImage(s: Service): string {
-  return s.image ?? CATEGORY_IMAGES[s.category];
+  // next/image can only serve local paths here (no remote hostnames are
+  // configured), so an external photo falls back to the category image.
+  const own = s.image && s.image.startsWith("/") ? s.image : undefined;
+  return own ?? CATEGORY_IMAGES[s.category];
 }
 
 export const SERVICES: Service[] = [
@@ -85,6 +88,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "leave-it-to-zee",
+    image: "/images/Glow.jpeg",
     category: "Facials",
     title: "Leave It To Zee",
     description:
@@ -95,7 +99,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "hydroderm-facial",
-    image: "/images/Glow.jpeg",
+    image: "/images/skinana.jpg",
     category: "Facials",
     title: "Hydroderm Facial",
     description:
@@ -106,7 +110,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "acne-fix",
-    image: "/images/IMG_0085.PNG",
+    image: "/images/skinana2.jpeg",
     category: "Facials",
     title: "Acne Fix",
     description:
@@ -117,7 +121,6 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "deep-cleanse-sculpt-facial",
-    image: "/images/skinana1.jpeg",
     category: "Facials",
     title: "Deep Cleanse & Sculpt Facial",
     description:
@@ -166,10 +169,10 @@ export const SERVICES: Service[] = [
     durationMinutes: 45,
     duration: "45 min",
     price: "From £110",
+    tag: "Consult first",
   },
   {
     slug: "ultimate-glass-skin",
-    image: "/images/skinana2.jpeg",
     category: "Chemical Peels",
     title: "The Ultimate Glass Skin",
     description:
@@ -191,7 +194,6 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "cosmelan-method",
-    image: "/images/image0.png",
     category: "Chemical Peels",
     title: "Cosmelan Method",
     description:
@@ -213,7 +215,6 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "scar-revision-therapy",
-    image: "/images/image0.png",
     category: "Micro Needling",
     title: "Scar Revision Therapy",
     description:
@@ -252,6 +253,7 @@ export const SERVICES: Service[] = [
     durationMinutes: 60,
     duration: "1 h",
     price: "From £90",
+    tag: "Free consult first",
   },
   {
     slug: "skin-tag-removal-20-50",
@@ -262,6 +264,7 @@ export const SERVICES: Service[] = [
     durationMinutes: 90,
     duration: "1 h 30 min",
     price: "From £130",
+    tag: "Free consult first",
   },
   {
     slug: "celestial-glow",

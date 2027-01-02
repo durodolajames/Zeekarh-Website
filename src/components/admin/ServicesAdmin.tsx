@@ -17,6 +17,7 @@ type Service = {
   buffer_after_min: number;
   is_active: boolean;
   sort_order: number;
+  image_url: string | null;
 };
 
 const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
@@ -134,6 +135,7 @@ export function ServicesAdmin() {
           buffer_after_min: s.buffer_after_min,
           deposit_pence: s.deposit_pence,
           description: s.description,
+          image_url: s.image_url,
           sort_order: s.sort_order,
           is_active: s.is_active,
         }),
@@ -422,6 +424,7 @@ function ServiceEditDrawer({
   const [bufBefore, setBufBefore] = useState(String(service?.buffer_before_min ?? 0));
   const [bufAfter, setBufAfter] = useState(String(service?.buffer_after_min ?? 0));
   const [description, setDescription] = useState(service?.description ?? "");
+  const [imageUrl, setImageUrl] = useState(service?.image_url ?? "");
   const [isActive, setIsActive] = useState(service?.is_active ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -451,6 +454,7 @@ function ServiceEditDrawer({
       buffer_before_min: Number(bufBefore || 0),
       buffer_after_min: Number(bufAfter || 0),
       description,
+      image_url: imageUrl,
       is_active: isActive,
     };
     const res = service
@@ -549,6 +553,17 @@ function ServiceEditDrawer({
             <label className="bk-field"><span>Description</span>
               <textarea className="admin-textarea" value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
             </label>
+            <label className="bk-field"><span>Photo (path under /images/, e.g. /images/skinana.jpg)</span>
+              <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="/images/" />
+            </label>
+            {imageUrl.trim() && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={imageUrl.trim()}
+                alt="Treatment photo preview"
+                style={{ width: 132, height: 88, objectFit: "cover", borderRadius: 10, border: "1px solid rgba(245,222,200,0.2)" }}
+              />
+            )}
             <label className="admin-toggle">
               <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
               <span>Bookable (visible in the booking flow)</span>

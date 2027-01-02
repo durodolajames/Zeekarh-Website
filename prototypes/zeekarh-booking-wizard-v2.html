@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeekarh — booking wizard redesign v2</title>
+<style>
+  /* Tokens — Zeekarh palette (dark #1a2e1c, cream #F5DEC8, green #3D7A45),
+     Montserrat body / Playfair Display display. Every tunable lives here. */
+  :root {
+    --ink: #1a2e1c;
+    --cream: #F5DEC8;
+    --paper: #fffdf8;
+    --page: #faf5ea;
+    --accent: #3D7A45;
+    --accent-deep: #2f6137;
+    --accent-soft: rgba(61, 122, 69, 0.07);
+    --line: rgba(26, 46, 28, 0.12);
+    --line-soft: rgba(26, 46, 28, 0.07);
+    --label: #526552;      /* small uppercase labels — was too light before */
+    --body-c: #3c4a3d;
+    --muted-c: #4a5c4b;
+    --error: #8a3b2e;
+    --error-soft: rgba(138, 59, 46, 0.07);
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --radius-card: 18px;
+    --radius-row: 14px;
+    --radius-pill: 100px;
+    --t-fast: 0.2s;
+    --t-pane: 0.28s;
+    --shadow-card: 0 18px 50px rgba(26, 46, 28, 0.12);
+    --shadow-row: 0 6px 18px rgba(26, 46, 28, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--page); color: var(--body-c);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(61, 122, 69, 0.18); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  button { font-family: inherit; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Hero — kept from the live page, slightly tightened */
+  .hero {
+    background: var(--ink); padding: 7rem 2rem 4.5rem; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero-ring {
+    width: 420px; height: 420px; right: -130px; top: -140px; position: absolute;
+    border-radius: 50%; border: 1px solid rgba(61, 122, 69, 0.18); pointer-events: none;
+  }
+  .hero-ring.r2 { width: 260px; height: 260px; right: 40px; top: -180px; border-color: rgba(245, 222, 200, 0.08); }
+  .hero-inner { position: relative; z-index: 2; max-width: 600px; margin: 0 auto; }
+  .hero-eyebrow {
+    font-size: 0.75rem; letter-spacing: 0.28em; text-transform: uppercase;
+    color: rgba(245, 222, 200, 0.68); font-weight: 300; margin: 0 0 1.2rem; line-height: 1.5;
+  }
+  .hero h1 {
+    font-family: var(--font-display); font-style: italic; font-weight: 400;
+    font-size: clamp(2.2rem, 5vw, 3.6rem); color: var(--cream);
+    line-height: 1.15; margin: 0 0 1rem;
+  }
+  .hero-sub {
+    font-size: 0.9rem; font-weight: 300; color: rgba(245, 222, 200, 0.72);
+    line-height: 1.8; margin: 0;
+  }
+
+  .stage { padding: 3rem 1.2rem 5rem; display: flex; justify-content: center; }
+  .shell { width: 100%; max-width: 900px; }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line-soft);
+    border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+    padding: 1.9rem 2rem 2.3rem;
+  }
+  .narrow { max-width: 660px; margin: 0 auto; }
+
+  /* Progress — real bar plus numbered steps (replaces three dots) */
+  .wiz-head { margin-bottom: 1.7rem; }
+  .bar { height: 3px; background: var(--line-soft); border-radius: 99px; overflow: hidden; margin-bottom: 1.1rem; }
+  .bar-fill {
+    display: block; height: 100%; width: 100%; background: var(--accent);
+    border-radius: 99px; transform-origin: left center; transition: transform 0.4s ease;
+  }
+  .steps { display: flex; justify-content: center; gap: 0.4rem 1.4rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+  .step {
+    font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--label); display: flex; align-items: center; gap: 0.45rem; font-weight: 400; line-height: 1.5;
+  }
+  .step.active { color: var(--ink); font-weight: 500; }
+  .step-num {
+    width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    border: 1px solid var(--line); background: transparent; color: var(--label);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; letter-spacing: 0; position: relative;
+    transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  }
+  .step.active .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step.done .step-num { background: var(--accent-soft); border-color: rgba(61, 122, 69, 0.35); color: var(--accent); }
+  .step-num .tick { display: none; width: 0.72rem; height: 0.72rem; }
+  .step.done .step-num .n { display: none; }
+  .step.done .step-num .tick { display: block; }
+
+  /* Pane transitions */
+  .pane { animation: paneIn var(--t-pane) ease both; }
+  @keyframes paneIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .lead { font-size: 0.9rem; font-weight: 300; color: var(--muted-c); margin: 0 0 1.4rem; line-height: 1.7; }
+  .lead strong { font-weight: 500; color: var(--ink); }
+  .label {
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--label); font-weight: 400; margin: 1.5rem 0 0.7rem; line-height: 1.5;
+  }
+  .back {
+    background: none; border: none; cursor: pointer; padding: 0.2rem 0;
+    font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--label); margin: 0 0 1rem; display: flex; width: max-content; align-items: center; gap: 0.4rem; line-height: 1.5;
+  }
+  .back:hover { color: var(--accent); }
+
+  .error-box {
+    color: var(--error); background: var(--error-soft);
+    border-radius: 10px; padding: 0.7rem 1rem; margin: 0.8rem 0;
+    font-size: 0.82rem; font-weight: 300; line-height: 1.7;
+  }
+
+  /* Step 1 — consultation banner + category pills */
+  .consult-card {
+    width: 100%; text-align: left; cursor: pointer; font-family: inherit;
+    background: linear-gradient(0deg, rgba(26, 46, 28, 0.03), rgba(26, 46, 28, 0.03)), var(--paper);
+    border: 1px solid rgba(61, 122, 69, 0.3); border-radius: var(--radius-row);
+    padding: 1.05rem 1.2rem; display: flex; justify-content: space-between; align-items: center;
+    gap: 1rem; margin: 0 0 1.6rem; transition: border-color var(--t-fast), box-shadow var(--t-fast);
+    color: inherit;
+  }
+  .consult-card:hover { border-color: var(--accent); box-shadow: var(--shadow-row); }
+  .consult-tag {
+    font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent); font-weight: 400; margin: 0 0 0.35rem; line-height: 1.5;
+  }
+  .consult-title { font-family: var(--font-display); font-size: 1.08rem; color: var(--ink); margin: 0 0 0.25rem; line-height: 1.4; }
+  .consult-sub { font-size: 0.875rem; font-weight: 300; color: var(--muted-c); margin: 0; line-height: 1.5; }
+  .consult-price { font-family: var(--font-display); font-size: 1rem; color: var(--ink); white-space: nowrap; }
+  .consult-price small { display: block; font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); line-height: 1.5; }
+
+  /* Category pills — one-line scroll row with a round "all categories"
+     button pinned to the right edge (the reference app's Fresha-style pattern) */
+  .pillwrap { position: relative; margin: 0 0 1.5rem; }
+  .pills {
+    display: flex; gap: 0.45rem; overflow-x: auto;
+    padding: 0.15rem 0.15rem 0.45rem; scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .pills::-webkit-scrollbar { display: none; }
+  .cat-fade {
+    position: absolute; top: 0; bottom: 0; right: 0; z-index: 1;
+    display: flex; align-items: center; padding: 0 0.15rem 0 3rem; pointer-events: none;
+    background: linear-gradient(to left, var(--paper) 35%, rgba(255, 253, 248, 0));
+  }
+  .cat-all {
+    pointer-events: auto; width: 2.25rem; height: 2.25rem; flex: none; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 18px rgba(26, 46, 28, 0.14);
+    transition: border-color var(--t-fast), color var(--t-fast);
+  }
+  .cat-all:hover, .cat-all[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .cat-menu {
+    position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 30;
+    min-width: 250px; max-height: 270px; overflow-y: auto;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(26, 46, 28, 0.18); padding: 0.35rem;
+    animation: menuIn var(--t-pane) ease both;
+  }
+  @keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .cat-menu button {
+    width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    text-align: left; background: none; border: 0; cursor: pointer; font-family: inherit;
+    font-size: 0.85rem; color: var(--body-c); padding: 0.6rem 0.8rem;
+    border-radius: 10px; line-height: 1.5;
+  }
+  .cat-menu button:hover { background: var(--accent-soft); }
+  .cat-menu button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+  .pill {
+    cursor: pointer; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 0.55rem 1rem; border-radius: var(--radius-pill); min-height: 36px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--muted-c);
+    transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast);
+    line-height: 1.4; flex: none; scroll-snap-align: start; white-space: nowrap;
+  }
+  .pill:hover { border-color: rgba(61, 122, 69, 0.5); color: var(--ink); }
+  .pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .cat-name {
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--label); font-weight: 400; margin: 1.3rem 0 0.6rem; line-height: 1.5;
+  }
+  .cat-name:first-child { margin-top: 0; }
+  .svc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .svc {
+    width: 100%; text-align: left; cursor: pointer;
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-row);
+    padding: 1rem 1.1rem 0.9rem; display: flex; flex-direction: column; gap: 0.3rem;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
+    color: inherit;
+  }
+  .svc:hover { border-color: rgba(61, 122, 69, 0.45); box-shadow: var(--shadow-row); transform: translateY(-1px); }
+  .svc-title { font-family: var(--font-display); font-size: 1.02rem; color: var(--ink); line-height: 1.4; }
+  .svc-desc { font-size: 0.8rem; font-weight: 300; color: var(--muted-c); line-height: 1.55; }
+  .svc-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; margin-top: 0.3rem; }
+  .svc-meta { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+  .svc-dur, .svc-note { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); line-height: 1.5; }
+  .svc-note { text-transform: none; letter-spacing: 0.02em; }
+  .svc-price { font-family: var(--font-display); font-size: 1rem; color: var(--ink); white-space: nowrap; }
+
+  /* Step 2 — diary */
+  .ctx-chip {
+    display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8rem;
+    color: var(--muted-c); background: var(--accent-soft); border-radius: var(--radius-pill);
+    padding: 0.4rem 0.9rem; margin: 0 0 1.3rem; line-height: 1.5;
+  }
+  .ctx-chip strong { font-weight: 500; color: var(--ink); }
+  .ctx-chip button {
+    background: none; border: none; cursor: pointer; padding: 0;
+    font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); line-height: 1.5;
+  }
+
+  .next-open {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    background: var(--ink); color: var(--cream); border-radius: var(--radius-row);
+    padding: 1rem 1.2rem; margin: 0 0 1.3rem;
+  }
+  .no-label {
+    font-size: 0.75rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: rgba(245, 222, 200, 0.68); margin: 0 0 0.25rem; font-weight: 300; line-height: 1.5;
+  }
+  .no-time { font-family: var(--font-display); font-size: 1.15rem; margin: 0; line-height: 1.35; }
+  .btn-next {
+    cursor: pointer; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+    background: var(--cream); color: var(--ink); border: none; border-radius: var(--radius-pill);
+    padding: 0.7rem 1.3rem; min-height: 44px; transition: opacity var(--t-fast); line-height: 1.4;
+  }
+  .btn-next:hover { opacity: 0.88; }
+
+  /* Calendar — a real two-week grid, Sundays closed */
+  .cal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .cal-month { font-family: var(--font-display); font-size: 1.05rem; color: var(--ink); margin: 0; line-height: 1.4; }
+  .cal-legend { display: flex; align-items: center; gap: 1rem; margin: 0; }
+  .cal-legend span { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); display: inline-flex; align-items: center; gap: 0.4rem; line-height: 1.5; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; margin-top: 0.6rem; }
+  .cal-dow { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--label); text-align: center; line-height: 1.5; }
+  .cal-cell, .cal-blank {
+    min-height: 58px; border: 1px solid var(--line); background: #fff; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem;
+    padding: 0.35rem 0.2rem;
+  }
+  .cal-cell { cursor: pointer; transition: border-color var(--t-fast), background var(--t-fast); }
+  .cal-cell:hover { border-color: rgba(61, 122, 69, 0.5); }
+  .cal-cell[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+  .cal-cell .n { font-family: var(--font-display); font-size: 1rem; color: var(--ink); line-height: 1.2; }
+  .cal-cell[aria-pressed="true"] .n { color: #fff; }
+  .dots { display: flex; gap: 2.5px; min-height: 4px; }
+  .cal-cell .dot, .cal-legend .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .cal-cell[aria-pressed="true"] .dot { background: #fff; }
+  .cal-blank { border: 0; background: transparent; cursor: default; }
+  .cal-blank .n { color: rgba(26, 46, 28, 0.22); line-height: 1.2; font-family: var(--font-display); font-size: 1rem; }
+  .cal-none { cursor: default; opacity: 0.45; }
+
+  .slots { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .slot {
+    cursor: pointer; min-height: 48px; min-width: 5.8rem;
+    border: 1px solid var(--line); background: #fff; border-radius: var(--radius-pill);
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.1rem; padding: 0.4rem 1rem;
+    transition: border-color var(--t-fast), background var(--t-fast);
+  }
+  .slot:hover { border-color: rgba(61, 122, 69, 0.5); }
+  .slot[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+  .slot-time { font-size: 0.85rem; color: var(--ink); letter-spacing: 0.02em; line-height: 1.4; }
+  .slot[aria-pressed="true"] .slot-time { color: #fff; }
+  .slot-tag { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--error); line-height: 1.5; }
+  .slot[aria-pressed="true"] .slot-tag { color: rgba(255, 255, 255, 0.92); }
+
+  .diary-note { font-size: 0.78rem; font-weight: 300; color: var(--label); margin: 0.9rem 0 0; line-height: 1.6; }
+
+  .btn-primary {
+    display: inline-block; margin-top: 1.7rem; cursor: pointer;
+    font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase;
+    background: var(--accent); color: #fff; border: none; border-radius: var(--radius-pill);
+    padding: 0.95rem 2rem; min-height: 48px; transition: background var(--t-fast), opacity var(--t-fast); line-height: 1.5;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-deep); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-block { display: block; width: 100%; text-align: center; text-decoration: none; }
+  a.btn-primary { text-decoration: none; }
+
+  /* Step 3 — details + summary rail */
+  .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 2.2rem; align-items: start; }
+  .rail { position: sticky; top: 1.2rem; background: var(--accent-soft); border-radius: var(--radius-row); padding: 1.2rem 1.3rem 1.3rem; }
+  .rail-title {
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--label); font-weight: 400; margin: 0 0 0.8rem; line-height: 1.5;
+  }
+  .rail-treatment { font-family: var(--font-display); font-size: 1.12rem; color: var(--ink); margin: 0 0 0.2rem; line-height: 1.4; }
+  .rail-when { font-size: 0.8rem; font-weight: 300; color: var(--muted-c); margin: 0 0 1rem; line-height: 1.6; }
+  .rail-rows { margin: 0; }
+  .rail-rows > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid rgba(26, 46, 28, 0.08); }
+  .rail-rows dt { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label); line-height: 1.5; }
+  .rail-rows dd { margin: 0; font-size: 0.85rem; color: var(--ink); text-align: right; line-height: 1.5; }
+  .rail-rows .deposit dd { color: var(--accent); font-weight: 500; }
+  .rail-note { font-size: 0.78rem; font-weight: 300; color: var(--muted-c); line-height: 1.6; margin: 0.9rem 0 0; }
+  .rail-change { background: none; border: none; cursor: pointer; padding: 0; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-top: 0.4rem; line-height: 1.5; }
+
+  .form { display: flex; flex-direction: column; gap: 1rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field > span {
+    font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--label); font-weight: 400; line-height: 1.5;
+  }
+  .field > span em { font-style: normal; text-transform: none; letter-spacing: 0.05em; }
+  .field input, .field textarea {
+    font-family: inherit; font-size: 0.9rem; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 0.75rem 0.9rem; outline: none; transition: border-color var(--t-fast);
+    resize: vertical; min-height: 48px;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field input[aria-invalid="true"] { border-color: var(--error); }
+  .field-error { font-size: 0.78rem; color: var(--error); margin: 0; display: none; line-height: 1.5; }
+  .field-error.show { display: block; }
+
+  .safety { border: 1px solid var(--line); border-radius: var(--radius-row); background: #fff; padding: 1rem 1.2rem 1.1rem; margin: 0.4rem 0 0; }
+  .safety legend {
+    font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--label); font-weight: 400; padding: 0 0.4rem; line-height: 1.5;
+  }
+  .safety-label { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.82rem; font-weight: 300; color: var(--muted-c); line-height: 1.55; padding: 0.3rem 0; cursor: pointer; }
+  .safety-label input { margin-top: 0.2rem; accent-color: var(--accent); flex: none; }
+  .safety-hint { font-size: 0.78rem; font-weight: 300; color: var(--label); line-height: 1.6; margin: 0.5rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--line-soft); }
+
+  .agree { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.8rem; font-weight: 300; color: var(--muted-c); line-height: 1.6; cursor: pointer; margin-top: 0.4rem; }
+  .agree input { margin-top: 0.2rem; accent-color: var(--accent); flex: none; }
+  .agree a { color: var(--accent); }
+  .small { font-size: 0.78rem; font-weight: 300; color: var(--label); margin: 0.7rem 0 0; line-height: 1.6; }
+  .small a { color: var(--accent); }
+
+  /* Confirmation — the celebratory dark inversion */
+  .confirm {
+    background: var(--ink); color: rgba(245, 222, 200, 0.78);
+    border-radius: var(--radius-row); box-shadow: var(--shadow-card);
+    padding: 2.2rem 1.6rem 2rem; text-align: center;
+  }
+  .confirm .eyebrow {
+    font-size: 0.75rem; letter-spacing: 0.26em; text-transform: uppercase;
+    color: rgba(245, 222, 200, 0.55); font-weight: 300; margin: 0 0 0.8rem; line-height: 1.5;
+  }
+  .confirm-title { font-family: var(--font-display); font-style: italic; font-size: 2rem; font-weight: 400; color: var(--cream); margin: 0 0 0.6rem; line-height: 1.3; }
+  .reference { font-size: 0.8rem; color: rgba(245, 222, 200, 0.65); margin: 0 0 1.4rem; line-height: 1.6; }
+  .reference strong { color: var(--cream); letter-spacing: 0.08em; }
+  .summary { margin: 0 auto 1.2rem; padding: 0; max-width: 440px; text-align: left; }
+  .summary > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(245, 222, 200, 0.14); }
+  .summary dt { font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(245, 222, 200, 0.6); line-height: 1.5; }
+  .summary dd { margin: 0; font-size: 0.85rem; color: var(--cream); text-align: right; line-height: 1.5; }
+  .hold {
+    max-width: 440px; margin: 0 auto 1.2rem; background: rgba(245, 222, 200, 0.08);
+    border-radius: 10px; padding: 0.85rem 1rem 0.95rem; text-align: left;
+  }
+  .hold p { font-size: 0.8rem; font-weight: 300; color: rgba(245, 222, 200, 0.75); line-height: 1.6; margin: 0 0 0.6rem; }
+  .hold p strong { color: var(--cream); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .hold-bar { height: 3px; background: rgba(245, 222, 200, 0.15); border-radius: 99px; overflow: hidden; }
+  .hold-bar span { display: block; height: 100%; width: 100%; background: var(--cream); border-radius: 99px; transform-origin: left center; }
+  .confirm a { color: var(--cream); }
+  .confirm .btn-primary.pay { background: var(--cream); color: var(--ink); }
+  .confirm .btn-primary.pay:hover:not(:disabled) { background: var(--cream); opacity: 0.92; }
+  .confirm .btn-primary.ghost { background: transparent; border: 1px solid rgba(245, 222, 200, 0.45); color: var(--cream); margin-top: 0.8rem; }
+  .confirm .btn-primary.ghost:hover:not(:disabled) { background: rgba(245, 222, 200, 0.08); }
+
+  .proto-note { text-align: center; font-size: 0.875rem; font-weight: 300; color: var(--label); margin: 1.2rem auto 0; max-width: 560px; line-height: 1.7; }
+
+  /* Responsive */
+  @media (min-width: 761px) {
+    .rail { margin-top: 0.2rem; }
+  }
+  @media (max-width: 760px) {
+    .hero { padding: 5.5rem 1.4rem 3.5rem; }
+    .card { padding: 1.5rem 1.1rem 1.9rem; }
+    .detail-grid { grid-template-columns: 1fr; gap: 1.6rem; }
+    .rail { position: static; order: -1; }
+    .steps { gap: 0.4rem 0.9rem; }
+    .step .step-word { display: none; }
+    .step.active .step-word { display: inline; }
+    .svc-grid { grid-template-columns: 1fr; }
+    .cal-cell, .cal-blank { min-height: 50px; }
+  }
+  @media (max-width: 480px) {
+    .stage { padding: 2rem 0.9rem 3.5rem; }
+    .slots { max-height: 15rem; overflow-y: auto; padding-right: 0.2rem; }
+    .next-open { flex-direction: column; align-items: flex-start; }
+    .btn-next { align-self: stretch; }
+    .consult-card { flex-direction: column; align-items: flex-start; }
+    .cal-legend { display: none; }
+    .confirm { padding: 1.8rem 1.1rem 1.7rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-ring"></div>
+  <div class="hero-ring r2"></div>
+  <div class="hero-inner">
+    <p class="hero-eyebrow">Book your visit</p>
+    <h1>Reserve your slot.</h1>
+    <p class="hero-sub">Live availability straight from the clinic diary — pick a treatment, choose a time, and hold your spot.</p>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="shell">
+    <section class="card" aria-label="Booking wizard">
+      <h2 class="vh">Book a treatment</h2>
+      <header class="wiz-head">
+        <div class="bar" aria-hidden="true"><span class="bar-fill" id="barFill" style="transform:scaleX(0.3333)"></span></div>
+        <ol class="steps" aria-label="Booking progress" id="stepsNav"></ol>
+      </header>
+      <div id="panes" class="narrow"></div>
+    </section>
+    <p class="proto-note">Design prototype v2 — diary times, references and the hold countdown are demo data; treatments, durations, prices and descriptions are Zeekarh&rsquo;s published list, lightly condensed.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* Real catalogue — names, durations, prices and descriptions mirror src/data/services.ts
+     (descriptions lightly condensed from the published copy). */
+  var SERVICES = [
+    { slug: "skin-consultation", cat: "Consultation", title: "Skin Consultation", dur: "30 min", price: "£85", desc: "Virtual analysis with a personal routine — £20 credited to a clinic treatment" },
+    { slug: "new-client-consultation", cat: "Consultation", title: "New Client Consultation & Treatment", dur: "1 h 20 min", price: "£140", desc: "In-person assessment plus a 45-min express facial, same day" },
+    { slug: "leave-it-to-zee", cat: "Facials", title: "Leave It To Zee", dur: "1 h", price: "£95", desc: "Fully customised on the day — blended to your exact concerns" },
+    { slug: "hydroderm-facial", cat: "Facials", title: "Hydroderm Facial", dur: "1 h", price: "£80", desc: "Vacuum and water-infused serums; gentle for dry, dull or sensitive skin" },
+    { slug: "acne-fix", cat: "Facials", title: "Acne Fix", dur: "1 h", price: "£95", desc: "Extractions, enzyme masks and LED to target breakouts" },
+    { slug: "deep-cleanse-sculpt", cat: "Facials", title: "Deep Cleanse & Sculpt Facial", dur: "45 min", price: "£70", desc: "Deep cleanse and decongest while sculpting facial contours" },
+    { slug: "dermaplaning-facial", cat: "Facials", title: "Dermaplaning Facial", dur: "50 min", price: "£85", desc: "Scalpel exfoliation for an instantly smooth, bright base" },
+    { slug: "no-makeup-glow", cat: "Facials", title: "No-Makeup Glow", dur: "45 min", price: "£98", desc: "Gentle peel radiance with no downtime — event-ready" },
+    { slug: "biorepeel-dermaplaning", cat: "Facials", title: "BioRePeel & Dermaplaning", dur: "1 h", price: "£105", desc: "BioRePeel depth plus dermaplaning smoothness" },
+    { slug: "total-skin-reset", cat: "Chemical Peels", title: "Total Skin Reset", dur: "45 min", price: "From £110", desc: "Gentle peel for tone and lines; consultation and prep first" },
+    { slug: "ultimate-glass-skin", cat: "Chemical Peels", title: "The Ultimate Glass Skin", dur: "1 h 5 min", price: "£115", desc: "Microneedling and BioRePeel combined for the glass-skin look" },
+    { slug: "biorepeel-ci3-face", cat: "Chemical Peels", title: "BioRePeel CI3 Face", dur: "45 min", price: "£95", desc: "Next-generation peel, minimal downtime — course of 4–6" },
+    { slug: "cosmelan-method", cat: "Chemical Peels", title: "Cosmelan Method", dur: "1 h 10 min", price: "£990", desc: "The strongest depigmenting programme — 2 months, consult first" },
+    { slug: "microneedling-face-neck", cat: "Micro Needling", title: "Microneedling — Face & Neck", dur: "up to 1 h", price: "From £100", desc: "Collagen remodelling for texture, lines and scars — 3–6 sessions" },
+    { slug: "scar-revision", cat: "Micro Needling", title: "Scar Revision Therapy", dur: "1 h", price: "From £180", desc: "Smooths atrophic acne scars; consultation required first" },
+    { slug: "stretch-mark-revision", cat: "Micro Needling", title: "Stretch Mark Revision Therapy", dur: "50 min", price: "£180", desc: "Gradual remodelling for smoother, firmer skin" },
+    { slug: "microneedling-exosomes", cat: "Micro Needling", title: "Micro Needling + Exosomes (Face Only)", dur: "45 min", price: "£125", desc: "Microneedling amplified with exosomes. Face only" },
+    { slug: "skin-tag-removal-1-20", cat: "Skin Tag Removal", title: "Skin Tag Removal (1–20 lesions)", dur: "1 h", price: "From £90", desc: "Benign tags and DPN, properly numbed — free consult first" },
+    { slug: "skin-tag-removal-20-50", cat: "Skin Tag Removal", title: "Skin Tag Removal (20–50 lesions)", dur: "1 h 30 min", price: "From £130", desc: "Larger areas, numbed first — free consult first" },
+    { slug: "celestial-glow", cat: "Customized Peel & Microneedling", title: "Celestial Glow", dur: "1 h 15 min", price: "£220", desc: "Micro + peel + booster programme; bookable after consultation" }
+  ];
+  var CATS = ["Facials", "Chemical Peels", "Micro Needling", "Skin Tag Removal", "Customized Peel & Microneedling"];
+  var BASE_TIMES = ["09:00", "09:45", "10:30", "11:15", "12:00", "13:30", "14:15", "15:00", "15:45", "16:30"];
+
+  var tfmt = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Europe/London" });
+  var longFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Europe/London" });
+  var dowFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "Europe/London" });
+  var monFmt = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Europe/London" });
+  var dowLongFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "Europe/London" });
+  var monLongFmt = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Europe/London" });
+
+  var S = {
+    step: 1, cat: "All", catMenu: false, svc: null, days: null, date: null, slot: null,
+    f: { name: "", phone: "", email: "", notes: "", flags: { pregnant: false, accutane: false, actives: false }, agree: false },
+    errs: {}, conf: null
+  };
+
+  var panes = document.getElementById("panes");
+  var stepsNav = document.getElementById("stepsNav");
+  var barFill = document.getElementById("barFill");
+  var holdTimer = null;
+
+  function svc() { return SERVICES.find(function (s) { return s.slug === S.svc; }); }
+
+  function depositOf(price) {
+    var m = /£(\d+)/.exec(price);
+    var half = m ? Number(m[1]) / 2 : 0;
+    return "£" + (half % 1 ? half.toFixed(2) : String(half));
+  }
+
+  /* Demo diary: deterministic per treatment + date, Sundays closed, sold-out days hidden. */
+  function hash32(n) {
+    var x = n | 0;
+    x = Math.imul(x ^ (x >>> 15), 2246822519);
+    x = Math.imul(x ^ (x >>> 13), 3266489909);
+    return (x ^ (x >>> 16)) >>> 0;
+  }
+  function buildDiary(slug) {
+    var sHash = 0;
+    for (var i = 0; i < slug.length; i++) sHash = (sHash * 31 + slug.charCodeAt(i)) | 0;
+    var days = [];
+    var today = new Date();
+    for (var d = 1; days.length < 14; d++) {
+      var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d);
+      if (dt.getDay() === 0) continue; /* closed Sundays */
+      var date = dt.getFullYear() + "-" +
+        String(dt.getMonth() + 1).padStart(2, "0") + "-" +
+        String(dt.getDate()).padStart(2, "0");
+      var slots = [];
+      for (var t = 0; t < BASE_TIMES.length; t++) {
+        if (hash32(dt.getDate() * 131 + dt.getMonth() * 7 + t * 17 + sHash) % 10 < 5) {
+          slots.push(date + "T" + BASE_TIMES[t] + ":00");
+        }
+      }
+      days.push({ date: date, slots: slots });
+    }
+    /* Guarantee the demo has a near-term opening. */
+    if (!days.slice(0, 3).some(function (x) { return x.slots.length > 0; })) {
+      days[0].slots = [
+        days[0].date + "T09:00:00",
+        days[0].date + "T11:15:00",
+        days[0].date + "T15:00:00"
+      ];
+    }
+    return days;
+  }
+  function openDays() { return S.days ? S.days.filter(function (d) { return d.slots.length > 0; }) : []; }
+  function nextOpen() {
+    var ds = openDays();
+    return ds.length ? { day: ds[0], slot: ds[0].slots[0] } : null;
+  }
+  function chosenDay() { return S.days ? S.days.find(function (d) { return d.date === S.date; }) : null; }
+
+  /* Two-week calendar grid, Monday-first; Sundays (not in the diary) render blank,
+     sold-out days render muted with no dots. */
+  function calCells() {
+    var byDate = {};
+    S.days.forEach(function (d) { byDate[d.date] = d; });
+    var start = new Date(S.days[0].date + "T12:00:00");
+    var offset = (start.getDay() + 6) % 7; /* Monday-first column index */
+    var cells = "";
+    for (var i = 0; i < offset; i++) cells += '<span class="cal-blank" aria-hidden="true"></span>';
+    for (var d = 0; d < 14; d++) {
+      var dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + d);
+      var iso = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      var day = byDate[iso];
+      if (!day) {
+        cells += '<span class="cal-blank" aria-hidden="true"><span class="n">' + dt.getDate() + "</span></span>";
+        continue;
+      }
+      var dayLabel = dowLongFmt.format(dt) + " " + dt.getDate() + " " + monLongFmt.format(dt);
+      if (!day.slots.length) {
+        cells += '<span class="cal-cell cal-none"><span class="n" aria-hidden="true">' + dt.getDate() + "</span>" +
+          '<span class="vh">— ' + dayLabel + ", fully booked</span></span>";
+        continue;
+      }
+      var ndots = Math.min(day.slots.length, 3);
+      var dots = "";
+      for (var k = 0; k < ndots; k++) dots += '<span class="dot"></span>';
+      cells += '<button type="button" class="cal-cell" data-day="' + iso + '" aria-pressed="' + (S.date === iso) + '" aria-label="' + dayLabel + ", " + day.slots.length + (day.slots.length === 1 ? " slot" : " slots") + '">' +
+        '<span class="n" aria-hidden="true">' + dt.getDate() + "</span>" +
+        '<span class="dots" aria-hidden="true">' + dots + "</span></button>";
+    }
+    return cells;
+  }
+
+  /* ---------- chrome ---------- */
+  function renderSteps() {
+    var labels = ["Treatment", "Calendar", "Details"];
+    stepsNav.innerHTML = labels.map(function (l, i) {
+      var n = i + 1;
+      var cls = "step" + (S.step === n ? " active" : "") + (S.step > n ? " done" : "");
+      return '<li class="' + cls + '"' + (S.step === n ? ' aria-current="step"' : "") + ">" +
+        '<span class="step-num"><span class="n">' + n + "</span>" +
+        '<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 13l4 4 10-11"/></svg>' +
+        '</span><span class="step-word">' + l + "</span></li>";
+    }).join("");
+    barFill.style.transform = "scaleX(" + (Math.min(S.step, 3) / 3) + ")";
+  }
+
+  function render() {
+    if (holdTimer && S.step !== 4) { clearInterval(holdTimer); holdTimer = null; }
+    if (S.step !== 1) unbindMenu();
+    renderSteps();
+    panes.classList.toggle("narrow", S.step !== 3);
+    var html = S.step === 1 ? paneServices() : S.step === 2 ? paneDiary() : S.step === 3 ? paneDetails() : paneConfirm();
+    panes.innerHTML = '<div class="pane">' + html + "</div>";
+    if (S.step === 1) bindServices();
+    else if (S.step === 2) bindDiary();
+    else if (S.step === 3) bindDetails();
+    else bindConfirm();
+  }
+  function goStep(n) { S.step = n; render(); }
+
+  function chev() {
+    return '<svg class="svc-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  }
+
+  /* ---------- step 1: treatment ---------- */
+  function svcRow(s) {
+    return '<li><button type="button" class="svc" data-svc="' + s.slug + '">' +
+      '<span class="svc-title">' + s.title + "</span>" +
+      '<span class="svc-desc">' + s.desc + "</span>" +
+      '<span class="svc-foot"><span class="svc-meta"><span class="svc-dur">' + s.dur + "</span>" +
+      (s.note ? '<span class="svc-note">· ' + s.note + "</span>" : "") + "</span>" +
+      '<span class="svc-price">' + s.price + "</span></span></button></li>";
+  }
+  function paneServices() {
+    var html = '<h3 class="vh">Choose your treatment</h3>' +
+      '<button type="button" class="consult-card" data-svc="new-client-consultation">' +
+      '<span><p class="consult-tag">New here?</p>' +
+      '<p class="consult-title">New Client Consultation &amp; Treatment</p>' +
+      '<p class="consult-sub">We assess your skin and finish with a 45-min express facial — the easy first visit.</p></span>' +
+      '<span class="consult-price">£140<small>1 h 20 min</small></span></button>' +
+      '<div class="pillwrap">' +
+      '<div class="pills" role="group" aria-label="Filter treatments">' +
+      ["All"].concat(CATS).map(function (c) {
+        return '<button type="button" class="pill" data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '">' + c + "</button>";
+      }).join("") + "</div>" +
+      '<div class="cat-fade" aria-hidden="true"><button type="button" class="cat-all" aria-label="All categories" aria-expanded="' + S.catMenu + '" data-catmenu>' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>' +
+      "</button></div>" +
+      (S.catMenu ? '<div class="cat-menu">' + ["All"].concat(CATS).map(function (c) {
+        return '<button type="button" data-menupick="' + c + '" aria-pressed="' + (S.cat === c) + '">' +
+          "<span>" + c + "</span>" +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="visibility:' + (S.cat === c ? "visible" : "hidden") + '" aria-hidden="true"><path d="M5 13l4 4 10-11"/></svg></button>';
+      }).join("") + "</div>" : "") +
+      "</div>";
+    var cats = S.cat === "All" ? CATS : [S.cat];
+    html += cats.map(function (c) {
+      var list = SERVICES.filter(function (s) { return s.cat === c && s.slug !== "new-client-consultation"; });
+      return '<p class="cat-name">' + c + '</p><ul class="svc-grid">' + list.map(svcRow).join("") + "</ul>";
+    }).join("");
+    return html;
+  }
+  var menuHandlers = null;
+  function unbindMenu() {
+    if (menuHandlers) {
+      document.removeEventListener("pointerdown", menuHandlers.p, true);
+      document.removeEventListener("keydown", menuHandlers.k, true);
+      menuHandlers = null;
+    }
+  }
+  function bindMenuClose() {
+    unbindMenu();
+    if (!S.catMenu) return;
+    var p = function (e) {
+      if (!e.target.closest || !e.target.closest(".pillwrap")) { S.catMenu = false; render(); }
+    };
+    var k = function (e) {
+      if (e.key === "Escape") {
+        S.catMenu = false; render();
+        var b = panes.querySelector("[data-catmenu]");
+        if (b) b.focus();
+      }
+    };
+    document.addEventListener("pointerdown", p, true);
+    document.addEventListener("keydown", k, true);
+    menuHandlers = { p: p, k: k };
+  }
+  function bindServices() {
+    panes.querySelectorAll("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { S.cat = b.getAttribute("data-cat"); S.catMenu = false; render(); });
+    });
+    panes.querySelectorAll("[data-svc]").forEach(function (b) {
+      b.addEventListener("click", function () { pickService(b.getAttribute("data-svc")); });
+    });
+    var toggle = panes.querySelector("[data-catmenu]");
+    if (toggle) toggle.addEventListener("click", function () { S.catMenu = !S.catMenu; render(); });
+    panes.querySelectorAll("[data-menupick]").forEach(function (b) {
+      b.addEventListener("click", function () { S.cat = b.getAttribute("data-menupick"); S.catMenu = false; render(); });
+    });
+    bindMenuClose();
+    /* Keep the pressed pill centred in the scroll row (ref-app behaviour). */
+    var active = panes.querySelector('.pill[aria-pressed="true"]');
+    if (active && active.scrollIntoView) {
+      var smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      active.scrollIntoView({ block: "nearest", inline: "center", behavior: smooth ? "smooth" : "auto" });
+    }
+  }
+  function pickService(slug) {
+    S.svc = slug; S.date = null; S.slot = null;
+    S.days = buildDiary(slug);
+    goStep(2);
+  }
+
+  /* ---------- step 2: diary ---------- */
+  function paneDiary() {
+    var s = svc();
+    var nx = nextOpen();
+    var ds = openDays();
+    var html = '<button type="button" class="back" data-go="1">← Change treatment</button>' +
+      '<p class="ctx-chip">Booking <strong>' + s.title + "</strong> · " + s.dur + " · " + s.price + "</p>";
+    if (!ds.length) {
+      return html + '<p class="lead">No bookable times in the next two weeks — please try another treatment.</p>';
+    }
+    var first = new Date(S.days[0].date + "T12:00:00");
+    var last = new Date(S.days[S.days.length - 1].date + "T12:00:00");
+    var m0 = monLongFmt.format(first), mL = monLongFmt.format(last);
+    var monthTitle = m0 === mL ? m0 : m0 + " – " + mL;
+    html += '<div class="next-open"><div><p class="no-label">Next opening</p>' +
+      '<p class="no-time">' + longFmt.format(new Date(nx.slot)) + "</p></div>" +
+      '<button type="button" class="btn-next" data-next>Take it</button></div>' +
+      '<div class="cal-head"><p class="cal-month">' + monthTitle + " · 14 days</p>" +
+      '<p class="cal-legend"><span><span class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span> more openings</span>' +
+      '<span><span class="dots" aria-hidden="true"><span class="dot"></span></span> fewer</span></p></div>' +
+      '<div class="cal" role="group" aria-label="Choose a day">' +
+      ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (d) {
+        return '<span class="cal-dow" aria-hidden="true">' + d + "</span>";
+      }).join("") + calCells() + "</div>";
+    var cd = chosenDay();
+    if (cd) {
+      var scarce = cd.slots.length <= 2;
+      var tag = cd.slots.length === 1 ? "last one" : "2 left";
+      var slotPill = function (sl) {
+        return '<button type="button" class="slot" data-slot="' + sl + '" aria-pressed="' + (S.slot === sl) + '">' +
+          '<span class="slot-time">' + tfmt.format(new Date(sl)) + "</span>" +
+          (scarce ? '<span class="slot-tag">' + tag + "</span>" : "") + "</button>";
+      };
+      var morning = cd.slots.filter(function (sl) { return new Date(sl).getHours() < 12; });
+      var afternoon = cd.slots.filter(function (sl) { return new Date(sl).getHours() >= 12; });
+      var cdDt = new Date(cd.date + "T12:00:00");
+      html += '<p class="label">Pick a time <span aria-hidden="true">·</span> ' + dowLongFmt.format(cdDt) + " " + cdDt.getDate() + " " + monLongFmt.format(cdDt) + "</p>";
+      html += '<div class="slots" role="group" aria-label="Choose a time">';
+      if (morning.length) html += '<p class="cat-name" style="margin:0.2rem 0 0.5rem">Morning</p>' + morning.map(slotPill).join("");
+      if (afternoon.length) html += '<p class="cat-name" style="margin:0.9rem 0 0.5rem">Afternoon</p>' + afternoon.map(slotPill).join("");
+      html += "</div>";
+    }
+    if (S.slot) {
+      html += '<button type="button" class="btn-primary" data-continue>Continue — ' + longFmt.format(new Date(S.slot)) + "</button>";
+    }
+    html += '<p class="diary-note">Demo diary — days without openings are hidden; the live site pulls real availability from the booking engine.</p>';
+    return html;
+  }
+  function bindDiary() {
+    panes.querySelector("[data-go]").addEventListener("click", function () { goStep(1); });
+    var nx = panes.querySelector("[data-next]");
+    if (nx) nx.addEventListener("click", function () {
+      var n = nextOpen(); S.date = n.day.date; S.slot = n.slot; goStep(3);
+    });
+    panes.querySelectorAll("[data-day]").forEach(function (b) {
+      b.addEventListener("click", function () { S.date = b.getAttribute("data-day"); S.slot = null; render(); });
+    });
+    panes.querySelectorAll("[data-slot]").forEach(function (b) {
+      b.addEventListener("click", function () { S.slot = b.getAttribute("data-slot"); render(); });
+    });
+    var cont = panes.querySelector("[data-continue]");
+    if (cont) cont.addEventListener("click", function () { goStep(3); });
+  }
+
+  /* ---------- step 3: details ---------- */
+  function paneDetails() {
+    var s = svc();
+    var gone = !chosenDay() || chosenDay().slots.indexOf(S.slot) === -1;
+    var html = '<button type="button" class="back" data-go="2">← Change time</button>' +
+      '<div class="detail-grid"><div>' +
+      '<p class="lead">Nearly there — your details, and a quick safety check.</p>' +
+      (gone ? '<p class="error-box" role="alert">That time was taken while you were reading — please pick another slot.</p>' : "") +
+      '<div class="form">' +
+      field("name", "Full name", "text", "name", "Please tell us your name.") +
+      '<div class="form-row">' +
+      field("phone", "Phone (WhatsApp works)", "tel", "tel", "That phone number doesn’t look complete.") +
+      field("email", "Email", "email", "email", "That email address doesn’t look right.") +
+      "</div>" +
+      '<label class="field"><span>Anything we should know? <em>(optional)</em></span>' +
+      '<textarea data-f="notes" rows="3" maxlength="1000">' + S.f.notes + "</textarea></label>" +
+      '<fieldset class="safety"><legend>Safety check</legend>' +
+      check("pregnant", "Pregnant or breastfeeding") +
+      check("accutane", "Taking isotretinoin (Roaccutane) now or in the last 6 months") +
+      check("actives", "Used strong actives — retinoids or acid peels — in the last week") +
+      '<p class="safety-hint">Anything ticking is fine to bring — we’ll confirm what’s safe at your visit; it may change which treatment we can do.</p>' +
+      "</fieldset>" +
+      '<label class="agree"><input type="checkbox" data-f="agree"' + (S.f.agree ? " checked" : "") + ">" +
+      "<span>I understand this booking is for a specific date and time, and that changes or cancellations need at least 24 hours’ notice.</span></label>" +
+      "</div>" +
+      '<p class="error-box" id="formError" role="alert" style="display:none"></p>' +
+      '<button type="button" class="btn-primary btn-block" data-submit' + (S.f.agree && !gone ? "" : " disabled") + ">Hold my slot — deposit " + depositOf(s.price) + "</button>" +
+      '<p class="small">We only use your details to manage your booking — see our <a href="#privacy">privacy notice</a>. Paying the deposit confirms the booking; the balance is due at your appointment.</p>' +
+      "</div>" +
+      '<aside class="rail" aria-label="Booking summary"><p class="rail-title">Your booking</p>' +
+      '<p class="rail-treatment">' + s.title + "</p>" +
+      '<p class="rail-when">' + longFmt.format(new Date(S.slot)) + " (Leeds time)</p>" +
+      '<dl class="rail-rows"><div><dt>Duration</dt><dd>' + s.dur + "</dd></div>" +
+      "<div><dt>Treatment</dt><dd>" + s.price + "</dd></div>" +
+      '<div class="deposit"><dt>Deposit</dt><dd>' + depositOf(s.price) + "</dd></div></dl>" +
+      '<p class="rail-note">The deposit holds your slot and comes off the treatment price. Free to move or cancel with 24 hours’ notice.</p>' +
+      '<button type="button" class="rail-change" data-go="2">Change time</button></aside></div>';
+    return html;
+  }
+  function field(id, label, type, ac, err) {
+    return '<label class="field" for="f-' + id + '"><span>' + label + "</span>" +
+      '<input id="f-' + id + '" data-f="' + id + '" type="' + type + '" autocomplete="' + ac + '" value="' +
+      S.f[id].replace(/"/g, "&quot;") + '" aria-describedby="err-' + id + '">' +
+      '<p class="field-error" id="err-' + id + '" role="alert">' + err + "</p></label>";
+  }
+  function check(key, label) {
+    return '<label class="safety-label"><input type="checkbox" data-flag="' + key + '"' + (S.f.flags[key] ? " checked" : "") + "><span>" + label + "</span></label>";
+  }
+  function bindDetails() {
+    panes.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () { goStep(Number(b.getAttribute("data-go"))); });
+    });
+    ["name", "phone", "email", "notes"].forEach(function (k) {
+      var el = panes.querySelector('[data-f="' + k + '"]');
+      el.addEventListener("input", function () { S.f[k] = el.value; });
+    });
+    panes.querySelectorAll("[data-flag]").forEach(function (c) {
+      c.addEventListener("change", function () { S.f.flags[c.getAttribute("data-flag")] = c.checked; });
+    });
+    var agree = panes.querySelector('[data-f="agree"]');
+    agree.addEventListener("change", function () {
+      S.f.agree = agree.checked;
+      panes.querySelector("[data-submit]").disabled = !S.f.agree;
+    });
+    panes.querySelector("[data-submit]").addEventListener("click", submit);
+  }
+  function validate() {
+    var errs = {};
+    if (S.f.name.trim().length < 2) errs.name = true;
+    if ((S.f.phone.match(/\d/g) || []).length < 7) errs.phone = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.f.email.trim())) errs.email = true;
+    ["name", "phone", "email"].forEach(function (k) {
+      var el = panes.querySelector("#f-" + k);
+      var msg = panes.querySelector("#err-" + k);
+      el.setAttribute("aria-invalid", errs[k] ? "true" : "false");
+      msg.classList.toggle("show", !!errs[k]);
+    });
+    var first = Object.keys(errs)[0];
+    if (first) { panes.querySelector("#f-" + first).focus(); return false; }
+    return true;
+  }
+  function submit() {
+    if (!validate()) return;
+    var box = panes.querySelector("#formError");
+    box.style.display = "none";
+    var n = 1000 + Math.floor(Math.random() * 9000);
+    S.conf = {
+      reference: "ZKC-" + n,
+      title: svc().title,
+      when: S.slot,
+      pricePence: Math.round(Number((/£(\d+)/.exec(svc().price) || [0, 0])[1]) * 100),
+      holdMinutes: 15
+    };
+    goStep(4);
+  }
+
+  /* ---------- confirmation ---------- */
+  function paneConfirm() {
+    var c = S.conf;
+    var dep = depositOf(svc().price);
+    return '<div class="confirm" role="status"><p class="eyebrow">Booking held</p>' +
+      '<h3 class="confirm-title">You’re in the diary.</h3>' +
+      '<p class="reference">Reference <strong>' + c.reference + "</strong> (demo)</p>" +
+      '<dl class="summary"><div><dt>Treatment</dt><dd>' + c.title + "</dd></div>" +
+      "<div><dt>When</dt><dd>" + longFmt.format(new Date(c.when)) + "</dd></div>" +
+      "<div><dt>Treatment price</dt><dd>£" + (c.pricePence / 100) + "</dd></div>" +
+      '<div><dt>Deposit to confirm</dt><dd>' + dep + "</dd></div></dl>" +
+      '<a class="btn-primary btn-block pay" id="payBtn" href="#checkout">Pay ' + dep + " deposit now</a>" +
+      '<p class="small" id="payNote" role="status" style="display:none">On the live site this opens Stripe Checkout and returns you to your booking status page.</p>' +
+      '<div class="hold"><p>Your slot is held for <strong id="holdLeft">15:00</strong>. Paying the deposit confirms it — free to move or cancel with 24 hours’ notice.</p>' +
+      '<div class="hold-bar" aria-hidden="true"><span id="holdBar" style="width:100%"></span></div></div>' +
+      '<p class="small">Need to move or cancel later? <a href="#manage">Manage your booking</a> with your reference and phone number.</p>' +
+      '<button type="button" class="btn-primary ghost" data-again>Book another treatment</button></div>';
+  }
+  function bindConfirm() {
+    panes.querySelector("#payBtn").addEventListener("click", function (e) {
+      e.preventDefault();
+      panes.querySelector("#payNote").style.display = "block";
+    });
+    panes.querySelector("[data-again]").addEventListener("click", function () {
+      S.svc = null; S.days = null; S.date = null; S.slot = null; S.conf = null;
+      S.f = { name: "", phone: "", email: "", notes: "", flags: { pregnant: false, accutane: false, actives: false }, agree: false };
+      goStep(1);
+    });
+    var left = 15 * 60;
+    var elT = panes.querySelector("#holdLeft");
+    var elB = panes.querySelector("#holdBar");
+    holdTimer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(holdTimer); holdTimer = null;
+        elT.textContent = "expired (demo)";
+        elB.style.transform = "scaleX(0)";
+        return;
+      }
+      elT.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      elB.style.transform = "scaleX(" + (left / (15 * 60)) + ")";
+    }, 1000);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
