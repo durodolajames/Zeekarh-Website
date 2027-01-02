@@ -25,6 +25,10 @@ export const SITE = {
     postalCode: "LS28 6AU",
     country: "GB",
     mapsUrl: "https://maps.app.goo.gl/zcZRg7XQmcptAKHL6",
+    /** Keyless Google embed for /contact — resolves to the "Zeekarh Cosmetics -
+     *  UK" pin (53.804464, -1.6682929). Clicking through opens Google Maps. */
+    mapsEmbed:
+      "https://maps.google.com/maps?q=Zeekarh+Cosmetics,+Unit+2+Viaduct+Street,+Pudsey+LS28+6AU,+Leeds&z=16&output=embed",
   },
 
   social: {

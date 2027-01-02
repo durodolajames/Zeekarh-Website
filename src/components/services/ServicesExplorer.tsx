@@ -234,7 +234,10 @@ export function ServicesExplorer({ services }: { services: Service[] }) {
               </AnimBlock>
               {sec.items.map((s) => (
                 <AnimBlock key={s.slug}>
+                  {/* Whole row leads to the treatment page; the stretched link
+                      sits under the content and the Book button stays on top. */}
                   <div className="svcs-row">
+                    <Link href={`/services/${s.slug}`} className="svcs-row-link" aria-label={`${s.title} — see full details`} />
                     {localImage(s) ? (
                       <span className="svcs-row-thumb">
                         <Image src={localImage(s)!} alt="" fill sizes="76px" style={{ objectFit: "cover" }} />
@@ -244,7 +247,7 @@ export function ServicesExplorer({ services }: { services: Service[] }) {
                     )}
                     <div className="svcs-row-main">
                       <div className="svcs-row-titleline">
-                        <Link href={`/services/${s.slug}`} className="svcs-row-title">{s.title}</Link>
+                        <span className="svcs-row-title">{s.title}</span>
                         {s.tag && <span className="svcs-chip">{s.tag}</span>}
                       </div>
                       {s.description && <p className="svcs-row-essence">{s.description}</p>}

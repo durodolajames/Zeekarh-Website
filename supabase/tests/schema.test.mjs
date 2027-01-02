@@ -52,6 +52,7 @@ const MIGRATIONS = [
   "0008_expenses.sql",
   "0009_content.sql",
   "0010_reminders_receipts.sql",
+  "0011_checkin_column.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));

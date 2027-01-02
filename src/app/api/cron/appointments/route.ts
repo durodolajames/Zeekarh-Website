@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { bookingReminderEmail } from "@/lib/email";
+import { bookingReminderEmail, checkinReviewEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -84,5 +84,58 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, expiredHolds: expired, remindersSent: reminders });
+  // ── 3. 14-day check-in + review request for completed treatments ─────────
+  const reviewUrl = (await supabase
+    .from("business_settings")
+    .select("value")
+    .eq("key", "google_review_url")
+    .maybeSingle<{ value: string }>()
+    .then((r) => (r.data?.value as string | undefined)?.trim())) ?? null;
+
+  const windowStart = new Date(now.getTime() - 16 * 24 * 3_600_000).toISOString();
+  const windowEnd = new Date(now.getTime() - 13 * 24 * 3_600_000).toISOString();
+  const { data: checkins, error: checkinErr } = await supabase
+    .from("bookings")
+    .select(
+      `id, reference, scheduled_at, balance_pence, checkin_sent_at,
+       clients ( email ), services ( name )`
+    )
+    .eq("status", "completed")
+    .is("checkin_sent_at", null)
+    .gte("scheduled_at", windowStart)
+    .lte("scheduled_at", windowEnd);
+  if (checkinErr) return NextResponse.json({ error: checkinErr.message }, { status: 500 });
+
+  let checkinsSent = 0;
+  for (const b of checkins ?? []) {
+    const row = b as unknown as {
+      id: string;
+      reference: string;
+      scheduled_at: string;
+      balance_pence: number;
+      clients: { email: string | null }[] | null;
+      services: { name: string }[] | null;
+    };
+    const email = row.clients?.[0]?.email ?? null;
+    if (!email) continue;
+    const sent = await checkinReviewEmail({
+      email,
+      reference: row.reference,
+      title: row.services?.[0]?.name ?? "Your treatment",
+      when: row.scheduled_at,
+      balancePence: row.balance_pence,
+      reviewUrl: reviewUrl,
+    });
+    if (sent) {
+      await supabase.from("bookings").update({ checkin_sent_at: now.toISOString() }).eq("id", row.id);
+      checkinsSent += 1;
+    }
+  }
+
+  return NextResponse.json({
+    ok: true,
+    expiredHolds: expired,
+    remindersSent: reminders,
+    checkinsSent,
+  });
 }

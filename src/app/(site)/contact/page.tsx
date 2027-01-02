@@ -91,6 +91,15 @@ export default function ContactPage() {
               <br />
               {SITE.address.line3}
             </address>
+            <div className="studio-map">
+              <iframe
+                src={SITE.address.mapsEmbed}
+                title="Map to Zeekarh Cosmetics — Unit 2 Viaduct Street, Pudsey"
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
             <a
               className="studio-link"
               href={SITE.address.mapsUrl}

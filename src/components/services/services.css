@@ -71,15 +71,16 @@
   margin: 0 0 0.5rem;
 }
 .svcs-start-head p { margin: 0; color: #5c6e58; font-size: 0.875rem; font-weight: 300; max-width: 52ch; }
-.svcs-consult-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+.svcs-consult-grid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; }
 .svcs-consult-card {
   background: #fffdf9; border: 1px solid rgba(34, 48, 31, 0.07); border-radius: 18px;
   overflow: hidden; display: flex; flex-direction: column; text-decoration: none;
   box-shadow: 0 6px 18px rgba(26, 46, 28, 0.05);
   transition: box-shadow 0.2s, transform 0.2s;
+  min-width: 0;
 }
 .svcs-consult-card:hover { box-shadow: 0 18px 50px rgba(26, 46, 28, 0.12); transform: translateY(-2px); }
-.svcs-consult-photo { position: relative; aspect-ratio: 16 / 7; }
+.svcs-consult-photo { position: relative; aspect-ratio: 16 / 6; }
 .svcs-consult-photo img { object-fit: cover; object-position: 50% 28%; }
 .svcs-consult-body { padding: 1.2rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.55rem; }
 .svcs-consult-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
@@ -151,6 +152,10 @@
   transition: background 0.2s;
 }
 .svcs-row:hover { background: rgba(61, 122, 69, 0.07); }
+/* The whole row is one link to the treatment page: a stretched overlay under
+   the content, with the Book button lifted above it. */
+.svcs-row-link { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+.svcs-row:has(.svcs-row-link:focus-visible) { outline: 2px solid #3D7A45; outline-offset: 2px; }
 .svcs-row-main { grid-area: main; min-width: 0; }
 .svcs-row-thumb { grid-area: thumb; position: relative; width: 76px; height: 76px; border-radius: 14px; overflow: hidden; }
 .svcs-row-thumb-ph {
@@ -164,7 +169,7 @@
   font-style: italic; font-weight: 400;
   font-size: 1.18rem; color: #22301f; text-decoration: none;
 }
-.svcs-row-title:hover { text-decoration: underline; text-underline-offset: 3px; color: #2d5e34; }
+.svcs-row:hover .svcs-row-title { text-decoration: underline; text-underline-offset: 3px; color: #2d5e34; }
 .svcs-row-essence {
   margin: 0.2rem 0 0; font-size: 0.875rem; font-weight: 300; line-height: 1.6;
   color: #5c6e58; max-width: 58ch;
@@ -186,6 +191,7 @@
   border: 1px solid rgba(61, 122, 69, 0.16); border-radius: 100px;
   padding: 0.55rem 1.2rem; white-space: nowrap;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
+  position: relative; z-index: 2; /* stays clickable above the row link */
 }
 .svcs-row-book:hover, .svcs-row:hover .svcs-row-book { background: #3D7A45; border-color: #3D7A45; color: #fff; }
 @media (max-width: 700px) {
