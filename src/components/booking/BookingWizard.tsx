@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { SERVICES, SERVICE_FILTERS } from "@/data/services";
+import { SERVICES, SERVICE_FILTERS, CONSULT_SLUG, type Service } from "@/data/services";
+import { BookingPolicyModal } from "@/components/booking/BookingPolicyModal";
 import { CategoryPillBar, type PillCategory } from "@/components/booking/CategoryPillBar";
 import "./booking.css";
 
@@ -17,25 +18,10 @@ type Confirmation = {
   holdMinutes: number;
   checkoutUrl: string | null;
 };
-type SafetyFlags = { pregnant: boolean; isotretinoin: boolean; actives: boolean };
 type FieldErrors = Partial<Record<"name" | "phone" | "email", boolean>>;
 
-const EMPTY_FLAGS: SafetyFlags = { pregnant: false, isotretinoin: false, actives: false };
-/** Labels for the safety-check fieldset (step 3). */
-const SAFETY_LABELS: Record<keyof SafetyFlags, string> = {
-  pregnant: "Pregnant or breastfeeding",
-  isotretinoin: "Taking isotretinoin (Roaccutane) now or in the last 6 months",
-  actives: "Used strong actives — retinoids or acid peels — in the last week",
-};
-/** Short forms used when serialising ticked safety answers into notes. */
-const SAFETY_TAGS: Record<keyof SafetyFlags, string> = {
-  pregnant: "pregnant/breastfeeding",
-  isotretinoin: "isotretinoin",
-  actives: "recent actives",
-};
-
-/** Featured in the step-1 banner; excluded from the grouped list below it. */
-const CONSULT_SLUG = "new-client-consultation-treatment";
+/** localStorage flag: the policy modal auto-pops once per visitor, ever. */
+const POLICY_SEEN_KEY = "zk_policy_seen_v1";
 const STEP_LABELS = ["Treatment", "Calendar", "Details"] as const;
 
 const slotTime = new Intl.DateTimeFormat("en-GB", {
@@ -71,8 +57,8 @@ const londonHour = (iso: string) => Number(londonHourFmt.format(new Date(iso)));
 
 const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
 /** Cosmetic estimate for the button label; the API returns the exact deposit. */
-const depositEstimate = (slug: string) => {
-  const s = SERVICES.find((x) => x.slug === slug);
+const depositEstimate = (slug: string, list: Service[]) => {
+  const s = list.find((x) => x.slug === slug);
   const m = s ? /\d+/.exec(s.price) : null;
   return m ? money((Number(m[0]) * 100) / 2) : "";
 };
@@ -87,10 +73,19 @@ const pillItems: PillCategory[] = SERVICE_FILTERS.map((name) => ({ slug: name, n
  * Design: prototypes/zeekarh-booking-wizard.html (approved 2027-01-01), with
  * the Calendar step ported from the newer v2 prototype (two-week grid).
  */
-export function BookingWizard({ presetService }: { presetService?: string }) {
-  const [step, setStep] = useState<1 | 2 | 3>(presetService && SERVICES.some((s) => s.slug === presetService) ? 2 : 1);
+export function BookingWizard({
+  services,
+  presetService,
+}: {
+  /** Live catalogue from the services table — the prices the owner edits in
+      the admin. The static file is the fallback so the wizard always renders. */
+  services: Service[];
+  presetService?: string;
+}) {
+  const CATALOG = services.length > 0 ? services : SERVICES;
+  const [step, setStep] = useState<1 | 2 | 3>(presetService && CATALOG.some((s) => s.slug === presetService) ? 2 : 1);
   const [serviceSlug, setServiceSlug] = useState(
-    presetService && SERVICES.some((s) => s.slug === presetService) ? presetService : ""
+    presetService && CATALOG.some((s) => s.slug === presetService) ? presetService : ""
   );
   const [cat, setCat] = useState("All");
   const [days, setDays] = useState<DayAvailability[] | null>(null);
@@ -101,9 +96,9 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
-  const [flags, setFlags] = useState<SafetyFlags>(EMPTY_FLAGS);
   const [errs, setErrs] = useState<FieldErrors>({});
   const [agree, setAgree] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [formError, setFormError] = useState("");
@@ -115,7 +110,19 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
   const phoneRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
-  const service = SERVICES.find((s) => s.slug === serviceSlug);
+  const service = CATALOG.find((s) => s.slug === serviceSlug);
+  const consult = CATALOG.find((s) => s.slug === CONSULT_SLUG);
+
+  /** Open the policy modal and mark this visitor as having seen it — the
+      auto-pop only ever fires once per browser. */
+  const openPolicy = () => {
+    try {
+      window.localStorage.setItem(POLICY_SEEN_KEY, "1");
+    } catch {
+      /* private mode — the modal still opens, it just may auto-pop again */
+    }
+    setPolicyOpen(true);
+  };
 
   const loadAvailability = useCallback(async (slug: string, opts?: { keep?: boolean }) => {
     // keep: re-verify (Continue) — show the stale diary while checking rather
@@ -134,12 +141,30 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
 
   // Deep link: /book?service=<slug> arrives preselected with its diary loaded.
   useEffect(() => {
-    if (!presetService || !SERVICES.some((s) => s.slug === presetService)) return;
+    if (!presetService || !CATALOG.some((s) => s.slug === presetService)) return;
     void (async () => {
       await loadAvailability(presetService);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The policy modal pops by itself the first time a visitor reaches the
+  // details step — nobody completes a booking without being shown it. The
+  // checkbox stays for everyone after that.
+  useEffect(() => {
+    if (step !== 3) return;
+    void (async () => {
+      await Promise.resolve();
+      let seen = false;
+      try {
+        seen = window.localStorage.getItem(POLICY_SEEN_KEY) === "1";
+      } catch {
+        /* private mode */
+      }
+      if (!seen) openPolicy();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   // The slot is re-verified when the user clicks Continue (see goToDetails),
   // not in an effect — slots only need refreshing on demand, never on render.
@@ -178,19 +203,6 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
     setStep(3);
   };
 
-  /** Safety answers are interim: serialised into the existing notes payload.
-      Owner decision (2027-01-01): the long-term home is a consent form sent
-      after booking, so no schema change was made for them. */
-  const notesPayload = () => {
-    const ticked = (Object.keys(SAFETY_TAGS) as Array<keyof SafetyFlags>)
-      .filter((k) => flags[k])
-      .map((k) => SAFETY_TAGS[k]);
-    return [notes.trim(), ticked.length ? `Safety: ${ticked.join("; ")}` : ""]
-      .filter(Boolean)
-      .join("\n")
-      .slice(0, 1000);
-  };
-
   const submit = async () => {
     const nextErrs: FieldErrors = {};
     if (name.trim().length < 2) nextErrs.name = true;
@@ -215,7 +227,7 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
           name,
           phone,
           email,
-          notes: notesPayload(),
+          notes: notes.trim() || undefined,
           agreePolicy: agree,
         }),
       });
@@ -251,7 +263,6 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
     setPhone("");
     setEmail("");
     setNotes("");
-    setFlags(EMPTY_FLAGS);
     setErrs({});
     setAgree(false);
     setSubmitting(false);
@@ -349,21 +360,24 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
       {step === 1 && (
         <>
           <h3 className="bk-vh">Choose your treatment</h3>
-          <button type="button" className="bk-consult" onClick={() => pickService(CONSULT_SLUG)}>
-            <span>
-              <span className="bk-consult-tag">New here?</span>
-              <span className="bk-consult-title">New Client Consultation &amp; Treatment</span>
-              <span className="bk-consult-sub">
-                We assess your skin and finish with a 45-min express facial — the easy first visit.
+          {consult && (
+            <button type="button" className="bk-consult" onClick={() => pickService(CONSULT_SLUG)}>
+              <span>
+                <span className="bk-consult-tag">New here?</span>
+                <span className="bk-consult-title">New Client Consultation &amp; Treatment</span>
+                <span className="bk-consult-sub">
+                  We assess your skin and finish with a 45-min express facial — the easy first visit.
+                </span>
               </span>
-            </span>
-            <span className="bk-consult-price">
-              £140<small>1 h 20 min</small>
-            </span>
-          </button>
+              <span className="bk-consult-price">
+                {consult.price}
+                <small>{consult.duration}</small>
+              </span>
+            </button>
+          )}
           <CategoryPillBar items={pillItems} activeSlug={cat} onSelect={setCat} />
           {groups.map((c) => {
-            const list = SERVICES.filter((s) => s.category === c && s.slug !== CONSULT_SLUG);
+            const list = CATALOG.filter((s) => s.category === c && s.slug !== CONSULT_SLUG);
             if (list.length === 0) return null;
             return (
               <section key={c}>
@@ -531,28 +545,22 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
                 </span>
                 <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} />
               </label>
-              <fieldset className="bk-safety">
-                <legend>Safety check</legend>
-                {(Object.keys(SAFETY_LABELS) as Array<keyof SafetyFlags>).map((key) => (
-                  <label key={key} className="bk-safety-label">
-                    <input
-                      type="checkbox"
-                      checked={flags[key]}
-                      onChange={(e) => setFlags({ ...flags, [key]: e.target.checked })}
-                    />
-                    <span>{SAFETY_LABELS[key]}</span>
-                  </label>
-                ))}
-                <p className="bk-safety-hint">
-                  Anything ticking is fine to bring — we&rsquo;ll confirm what&rsquo;s safe at your
-                  visit; it may change which treatment we can do.
-                </p>
-              </fieldset>
               <label className="bk-agree">
                 <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                 <span>
-                  I understand this booking is for a specific date and time, and that changes or
-                  cancellations need at least 24 hours&rsquo; notice.
+                  I&rsquo;ve read and agree to the{" "}
+                  <button
+                    type="button"
+                    className="bk-policy-link"
+                    onClick={(e) => {
+                      // Inside a <label> — stop the click from toggling the checkbox.
+                      e.preventDefault();
+                      openPolicy();
+                    }}
+                  >
+                    booking policy
+                  </button>{" "}
+                  — 50% deposit at booking, free changes until 24 hours before.
                 </span>
               </label>
             </div>
@@ -563,7 +571,7 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
               onClick={submit}
               disabled={submitting || slotGone || !agree}
             >
-              {submitting ? "Holding your slot…" : `Hold my slot — deposit ${depositEstimate(serviceSlug)}`}
+              {submitting ? "Holding your slot…" : `Hold my slot — deposit ${depositEstimate(serviceSlug, CATALOG)}`}
             </button>
             <p className="bk-small">
               We only use your details to manage your booking — see our <Link href="/privacy">privacy notice</Link>.
@@ -587,12 +595,15 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
               </div>
               <div className="bk-deposit">
                 <dt>Deposit</dt>
-                <dd>{depositEstimate(serviceSlug)}</dd>
+                <dd>{depositEstimate(serviceSlug, CATALOG)}</dd>
               </div>
             </dl>
             <p className="bk-rail-note">
               The deposit holds your slot and comes off the treatment price. Free to move or cancel
-              with 24 hours&rsquo; notice.
+              with 24 hours&rsquo; notice —{" "}
+              <button type="button" className="bk-policy-link" onClick={openPolicy}>
+                read the full policy
+              </button>.
             </p>
             <button type="button" className="bk-rail-change" onClick={() => setStep(2)}>
               Change time
@@ -678,6 +689,11 @@ export function BookingWizard({ presetService }: { presetService?: string }) {
 
   return (
     <div className="bk-card">
+      <BookingPolicyModal
+        open={policyOpen}
+        onAgree={() => setAgree(true)}
+        onClose={() => setPolicyOpen(false)}
+      />
       <header className="bk-wiz-head">
         <div className="bk-bar" aria-hidden="true">
           <span className="bk-bar-fill" style={{ transform: `scaleX(${Math.min(step, 3) / 3})` }} />

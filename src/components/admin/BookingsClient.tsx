@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BookingLauncher } from "@/components/admin/BookingLauncher";
+import type { Service } from "@/data/services";
 
 type Booking = {
   id: string;
@@ -46,7 +47,7 @@ const nextAction = (b: { status: string; balance_pence: number }) => {
   return null;
 };
 
-export function BookingsClient() {
+export function BookingsClient({ services }: { services?: Service[] }) {
   const searchParams = useSearchParams();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [statusFilter, setStatusFilter] = useState("live");
@@ -200,6 +201,7 @@ export function BookingsClient() {
 
       {launcherOpen && (
         <BookingLauncher
+          services={services}
           onClose={() => { setLauncherOpen(false); void loadList(); }}
         />
       )}

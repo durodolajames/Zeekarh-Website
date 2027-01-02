@@ -7,18 +7,24 @@ export const dynamic = "force-dynamic";
 /**
  * Daily cron (vercel.json → 06:00 UTC):
  *   1. Expire unpaid holds past their TTL (public availability already
- *      ignores stale holds; this clears the diary rows).
+ *      ignores stale holds; the release_stale_holds trigger also sweeps them
+ *      aside the moment someone books the slot).
  *   2. Send the once-only 24-hour reminder for tomorrow's confirmed
  *      appointments.
+ *   3. Same-day thanks-for-coming + review request for bookings marked
+ *      completed in the last 24 hours.
  *
- * Guard: Authorization: Bearer CRON_SECRET (set in Vercel env). Configure in
- * vercel.json crons — Hobby runs crons once per day, which matches this job.
+ * Guard: Authorization: Bearer CRON_SECRET (set in Vercel env), or the
+ * ?key=<secret> query param — so a free external scheduler (cron-job.org)
+ * can also call this hourly without custom headers, mirroring the reference
+ * app. Configure in vercel.json crons — Hobby runs crons once per day.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret) return NextResponse.json({ error: "CRON_SECRET not configured." }, { status: 503 });
   const auth = request.headers.get("authorization") ?? "";
-  if (auth !== `Bearer ${secret}`) {
+  const keyParam = new URL(request.url).searchParams.get("key") ?? "";
+  if (auth !== `Bearer ${secret}` && keyParam !== secret) {
     return NextResponse.json({ error: "Unauthorised." }, { status: 401 });
   }
 

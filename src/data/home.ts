@@ -12,12 +12,8 @@ export const STATS = [
 ];
 
 export const CONSULTATION = {
-  /** 1 = UK, 2 = US in the pricing row; flag files live in /public/images.
-   *  Matches the Fresha menu (Skin Consultation, £85 / $112). */
-  pricing: [
-    { code: "gb", label: "UK", val: "£85" },
-    { code: "us", label: "US", val: "$112" },
-  ],
+  // Price is NOT hardcoded here — the contact page and home strip read the
+  // live services table (getPublicServices) so admin edits show everywhere.
   features: [
     "Comprehensive skin analysis",
     "8-month personalised skincare routine",

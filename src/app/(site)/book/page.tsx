@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BookingWizard } from "@/components/booking/BookingWizard";
+import { getPublicServices } from "@/lib/public-catalog";
 import "@/components/booking/booking.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,9 @@ export default async function BookPage({
   searchParams: Promise<{ service?: string }>;
 }) {
   const { service } = await searchParams;
+  // The wizard renders the prices the owner edits in the admin — read the
+  // live catalogue on every request, same as the /services menu.
+  const services = await getPublicServices();
   return (
     <>
       <section className="book-hero">
@@ -88,7 +92,7 @@ export default async function BookPage({
       </section>
 
       <section className="book-section">
-        <BookingWizard presetService={service} />
+        <BookingWizard services={services} presetService={service} />
       </section>
     </>
   );

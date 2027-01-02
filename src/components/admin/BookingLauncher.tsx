@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { SERVICES } from "@/data/services";
+import { SERVICES, type Service } from "@/data/services";
 
 const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
 
 /** Desk/walk-in booking launcher: client + treatment + time + money taken. */
 export function BookingLauncher({
+  services = SERVICES, // live catalogue from the page; static file as fallback
   onClose,
   prefillDate,
   prefillTime,
   onCreated,
 }: {
+  services?: Service[];
   onClose: () => void;
   prefillDate?: string;
   prefillTime?: string;
@@ -38,7 +40,7 @@ export function BookingLauncher({
   })());
 
   const priceOf = () => {
-    const s = SERVICES.find((x) => x.slug === slug);
+    const s = services.find((x) => x.slug === slug);
     const m = s ? /\d+/.exec(s.price) : null;
     return m ? Number(m[0]) * 100 : 0;
   };
@@ -93,7 +95,7 @@ export function BookingLauncher({
             <p className="admin-label">Treatment</p>
             <select className="admin-select" value={slug} onChange={(e) => setSlug(e.target.value)}>
               <option value="">Choose…</option>
-              {SERVICES.map((s) => (
+              {services.map((s) => (
                 <option key={s.slug} value={s.slug}>{s.title} — {s.duration} · {s.price}</option>
               ))}
             </select>

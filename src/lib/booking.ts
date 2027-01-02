@@ -9,7 +9,6 @@ import { randomBytes } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { stripeClient } from "@/lib/stripe";
 import { bookingHeldEmail, bookingUpdatedEmail, bookingCancelledEmail } from "@/lib/email";
-import { SERVICES } from "@/data/services";
 
 export type DayAvailability = { date: string; slots: string[] };
 
@@ -39,8 +38,9 @@ type SlotRow = { booking_day: string; slots: string[] };
 
 /** 14 days of bookable slots for a treatment; null when the slug is unknown. */
 export async function getAvailability(serviceSlug: string): Promise<DayAvailability[] | null> {
-  if (!SERVICES.some((s) => s.slug === serviceSlug)) return null;
-
+  // No static catalogue gate here — the availability engine itself is the
+  // source of truth, so services the owner adds in the admin (which are not
+  // in the static file) book without a code change.
   const supabase = createServiceRoleClient();
   const { data, error } = await supabase.rpc("available_slots", {
     p_service_slug: serviceSlug,
@@ -97,11 +97,8 @@ type DbService = {
 export async function createBooking(input: BookingInput): Promise<BookingResult> {
   const supabase = createServiceRoleClient();
 
-  const svc = SERVICES.find((s) => s.slug === input.serviceSlug);
-  if (!svc) {
-    return { ok: false, code: "SERVICE_UNAVAILABLE", message: "Unknown treatment." };
-  }
-
+  // The services table decides what is bookable (active + priced); the static
+  // file is display-only fallback and must not gate admin-added services.
   const { data: dbSvc, error: svcErr } = await supabase
     .from("services")
     .select(
@@ -230,7 +227,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
     await supabase.from("booking_items").insert({
       booking_id: booking.id,
       service_id: dbSvc.id,
-      name: svc.title,
+      name: dbSvc.name,
       price_pence: dbSvc.price_pence,
       duration_minutes: dbSvc.duration_minutes,
     });
@@ -253,7 +250,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
                 currency: String(setting("currency") ?? "GBP").toLowerCase(),
                 unit_amount: depositPence,
                 product_data: {
-                  name: `${svc.title} — deposit`,
+                  name: `${dbSvc.name} — deposit`,
                   description: `Booking ${booking.reference} · balance due at your appointment`,
                 },
               },
@@ -275,7 +272,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
     await bookingHeldEmail({
       email: input.email,
       reference: booking.reference,
-      title: svc.title,
+      title: dbSvc.name,
       when: input.slot.toISOString(),
       pricePence: dbSvc.price_pence,
       depositPence,
@@ -286,7 +283,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
     return {
       ok: true,
       reference: booking.reference,
-      title: svc.title,
+      title: dbSvc.name,
       when: input.slot.toISOString(),
       pricePence: dbSvc.price_pence,
       depositPence,

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { AnimBlock } from "@/components/motion/AnimBlock";
 import { SITE } from "@/data/site";
 import { CONSULTATION } from "@/data/home";
+import { SKIN_CONSULT_SLUG } from "@/data/services";
+import { getPublicServices } from "@/lib/public-catalog";
 import { FAQS } from "@/data/faqs";
 import "@/components/contact/contact.css";
 
@@ -15,6 +17,10 @@ export const metadata: Metadata = {
   openGraph: { title: "Contact | Zeekarh Cosmetics", url: "/contact" },
 };
 
+// The consultation fee chip reads the live services table so admin price
+// edits show immediately (same pattern as /services).
+export const revalidate = 0;
+
 /**
  * Scotland pop-up. Renders nothing while null; when the pop-up is approved,
  * fill it in (see the BY Scalp Acuity blueprint: sealed date range + city +
@@ -25,7 +31,10 @@ const POPUP: { city: string; dates: string; note: string } | null = null;
 /** The four questions that actually block people from reaching out. */
 const QUICK_ANSWERS = FAQS.slice(0, 4);
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const services = await getPublicServices();
+  const consult = services.find((s) => s.slug === SKIN_CONSULT_SLUG);
+
   return (
     <div className="contact-page">
       <div className="contact-hero">
@@ -145,23 +154,23 @@ export default function ContactPage() {
               ))}
             </ul>
             <div className="contact-fee-grid">
-              {CONSULTATION.pricing.map((p) => (
-                <div key={p.label} className="contact-fee-chip">
+              {consult && (
+                <div className="contact-fee-chip">
                   <span className="contact-fee-country">
                     {/* Local SVG flags: the old emoji flags render as "GB"/"US" letters on Windows. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/images/flag-${p.code}.svg`}
+                      src="/images/flag-gb.svg"
                       alt=""
                       width={20}
                       height={10}
                       className="contact-fee-flag"
                     />
-                    {p.label}
+                    UK
                   </span>
-                  <span className="contact-fee-value">{p.val}</span>
+                  <span className="contact-fee-value">{consult.price}</span>
                 </div>
-              ))}
+              )}
             </div>
             <p className="contact-note-highlight">
               £20 from your consultation fee is credited towards your first in-clinic

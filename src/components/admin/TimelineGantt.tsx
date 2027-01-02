@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { BookingLauncher } from "@/components/admin/BookingLauncher";
+import type { Service } from "@/data/services";
 
 type GanttBooking = {
   id: string;
@@ -43,7 +44,7 @@ const pretty = (day: string) =>
 type Prefill = { date: string; time: string } | null;
 
 /** Fresha-style day gantt: hour gutter, status bars, hatched blocks, NOW line, click-to-book. */
-export function TimelineGantt() {
+export function TimelineGantt({ services }: { services?: Service[] }) {
   const [date, setDate] = useState(londonToday());
   const [data, setData] = useState<{
     working: { open: string; close: string } | null;
@@ -296,6 +297,7 @@ export function TimelineGantt() {
 
       {prefill && (
         <BookingLauncher
+          services={services}
           prefillDate={prefill.date}
           prefillTime={prefill.time}
           onCreated={() => {

@@ -1,9 +1,17 @@
 import Link from "next/link";
 import { AnimBlock } from "@/components/motion/AnimBlock";
 import { CONSULTATION } from "@/data/home";
+import { SKIN_CONSULT_SLUG } from "@/data/services";
+import { getPublicServices } from "@/lib/public-catalog";
 
-/** "Start here" — the virtual consultation pitch and fees. */
-export function ConsultationStrip() {
+/**
+ * "Start here" — the consultation pitch and fee. The fee reads the live
+ * services table so admin price edits show up here too (home renders with
+ * revalidate = 300, so within five minutes).
+ */
+export async function ConsultationStrip() {
+  const services = await getPublicServices();
+  const consult = services.find((s) => s.slug === SKIN_CONSULT_SLUG);
   return (
     <section className="consult-strip">
       <div className="consult-inner">
@@ -31,22 +39,22 @@ export function ConsultationStrip() {
         </AnimBlock>
         <AnimBlock delay="d3">
           <div className="pricing-row">
-            {CONSULTATION.pricing.map((p) => (
-              <div key={p.label} className="price-chip">
+            {consult && (
+              <div className="price-chip">
                 {/* Local copy of the flagcdn SVGs the old site hot-linked. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className="price-flag"
-                  src={`/images/flag-${p.code}.svg`}
+                  src="/images/flag-gb.svg"
                   alt=""
                   width={28}
                   height={14}
                   style={{ borderRadius: 3, display: "block" }}
                 />
-                <span className="price-currency">{p.label}</span>
-                <span className="price-val">{p.val}</span>
+                <span className="price-currency">UK</span>
+                <span className="price-val">{consult.price}</span>
               </div>
-            ))}
+            )}
           </div>
         </AnimBlock>
         <AnimBlock delay="d4">

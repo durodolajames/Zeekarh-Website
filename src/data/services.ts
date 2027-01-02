@@ -44,6 +44,11 @@ export type Service = {
   tag?: string;
 };
 
+/** The in-person "start here" consult featured in the booking wizard banner. */
+export const CONSULT_SLUG = "new-client-consultation-treatment";
+/** The skin consult whose price the contact page and home strip display. */
+export const SKIN_CONSULT_SLUG = "skin-consultation";
+
 /** Category-level photos — used when a treatment has no specific image. */
 export const CATEGORY_IMAGES: Record<ServiceCategory, string> = {
   Consultation: "/images/service_consultation.jpg",
