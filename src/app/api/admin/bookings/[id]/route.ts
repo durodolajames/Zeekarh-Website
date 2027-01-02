@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { bookingCancelledEmail, bookingUpdatedEmail } from "@/lib/email";
 import { requireOwnerRequest, unauthorised } from "@/lib/admin-api";
 
 export const dynamic = "force-dynamic";
@@ -157,6 +158,18 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
         code === "SLOT_TAKEN" ? "Someone just took that slot." : error.message;
       return NextResponse.json({ error: message, code }, { status: code === "SLOT_TAKEN" ? 409 : 500 });
     }
+    const clientEmail = booking.clients?.email ?? null;
+    if (clientEmail) {
+      void bookingUpdatedEmail({
+        email: clientEmail,
+        reference: booking.reference,
+        title: booking.services?.name ?? "Treatment",
+        when: slot.toISOString(),
+        pricePence: booking.total_pence,
+        depositPence: booking.deposit_pence,
+        balancePence: booking.balance_pence,
+      });
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -179,6 +192,17 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       .eq("id", booking.id)
       .eq("status", booking.status); // CAS: a concurrent change wins, not us
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (action === "cancel" && booking.clients?.email) {
+      void bookingCancelledEmail({
+        email: booking.clients.email,
+        reference: booking.reference,
+        title: booking.services?.name ?? "Treatment",
+        when: booking.scheduled_at,
+        pricePence: booking.total_pence,
+        depositPence: booking.deposit_pence,
+        balancePence: booking.balance_pence,
+      });
+    }
     return NextResponse.json({ ok: true, status: patch.status });
   }
 

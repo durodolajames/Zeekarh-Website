@@ -8,7 +8,7 @@
 import { randomBytes } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { stripeClient } from "@/lib/stripe";
-import { bookingHeldEmail, bookingUpdatedEmail } from "@/lib/email";
+import { bookingHeldEmail, bookingUpdatedEmail, bookingCancelledEmail } from "@/lib/email";
 import { SERVICES } from "@/data/services";
 
 export type DayAvailability = { date: string; slots: string[] };
@@ -401,6 +401,13 @@ export async function cancelBooking(reference: string, phone: string): Promise<C
     .eq("id", row.id)
     .in("status", ["pending_payment", "confirmed"]);
   if (error) return { ok: false, code: "ERROR", message: error.message };
+  void bookingCancelledEmail({
+    email: row.clients?.email ?? "",
+    reference: row.reference,
+    title: row.services?.name ?? "Treatment",
+    when: row.scheduled_at,
+    balancePence: row.balance_pence,
+  });
   return { ok: true, message: "Booking cancelled. The slot is back in the diary." };
 }
 

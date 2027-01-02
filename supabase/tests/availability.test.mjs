@@ -31,11 +31,14 @@ $$`);
 await db.exec("create role anon nologin");
 await db.exec("create role authenticated nologin");
 await db.exec("create role service_role nologin");
+await db.exec("create schema if not exists storage");
+await db.exec("create table storage.buckets (id text primary key, name text, public boolean default false)");
+await db.exec("create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text)");
 
-for (const file of ["0001_schema.sql", "0002_seed.sql", "0003_grants.sql", "0004_availability.sql", "0005_clients_integrity.sql", "0006_merge_clients.sql", "0007_testimonials_admin_grants.sql", "0008_expenses.sql", "0009_content.sql"]) {
+for (const file of ["0001_schema.sql", "0002_seed.sql", "0003_grants.sql", "0004_availability.sql", "0005_clients_integrity.sql", "0006_merge_clients.sql", "0007_testimonials_admin_grants.sql", "0008_expenses.sql", "0009_content.sql", "0010_reminders_receipts.sql"]) {
   await db.exec(read(file));
 }
-check("all nine migration files run", true);
+check("all ten migration files run", true);
 
 const q = (text, params = []) => db.query(text, params);
 const scalar = async (text, params = []) => Object.values((await q(text, params)).rows[0])[0];

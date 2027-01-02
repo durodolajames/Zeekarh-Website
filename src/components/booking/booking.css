@@ -126,8 +126,20 @@
 .bk-consult-price small { display: block; font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); line-height: 1.5; }
 
 /* Category pills — one-line scroll row with the round "all categories"
-   button pinned to the right edge on a gradient fade */
-.bk-pillwrap { position: relative; margin: 0 0 1.5rem; }
+   button pinned to the right edge on a gradient fade. The row is sticky
+   below the fixed site nav (same offsets as /services) so the filters stay
+   reachable while the catalogue scrolls; full-bleed inside the card with an
+   opaque background so rows slide underneath cleanly. */
+.bk-pillwrap {
+  position: sticky; top: 95px; z-index: 20;
+  margin: 0.6rem -2rem 1.5rem; padding: 0.5rem 2rem 0.45rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line-soft);
+}
+/* The fixed site nav is shorter once the hamburger takes over — same as /services */
+@media (max-width: 768px) {
+  .bk-pillwrap { top: 89px; }
+}
 .bk-pills {
   display: flex; gap: 0.45rem; overflow-x: auto;
   padding: 0.15rem 0.15rem 0.45rem; scroll-snap-type: x proximity; scrollbar-width: none;
@@ -359,6 +371,7 @@ a.bk-submit { text-decoration: none; }
 /* Responsive */
 @media (max-width: 760px) {
   .bk-card { padding: 1.5rem 1.1rem 1.9rem; }
+  .bk-pillwrap { top: 89px; margin: 0.4rem -1.1rem 1.4rem; padding: 0.45rem 1.1rem; }
   .bk-detail-grid { grid-template-columns: 1fr; gap: 1.6rem; }
   .bk-rail { position: static; order: -1; }
   .bk-steps { gap: 0.4rem 0.9rem; }
@@ -368,6 +381,7 @@ a.bk-submit { text-decoration: none; }
 @media (max-width: 480px) {
   .book-section { padding: 2rem 0.9rem 3.5rem; }
   .bk-card { padding: 1.4rem 1rem 1.8rem; }
+  .bk-pillwrap { margin: 0.3rem -1rem 1.3rem; padding: 0.4rem 1rem; }
   .bk-slots { max-height: 15rem; overflow-y: auto; padding-right: 0.2rem; }
   .bk-consult { flex-direction: column; align-items: flex-start; }
   .bk-cal-cell, .bk-cal-blank { min-height: 50px; }

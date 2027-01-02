@@ -35,6 +35,10 @@ $$`);
 await db.exec("create role anon nologin");
 await db.exec("create role authenticated nologin");
 await db.exec("create role service_role nologin");
+// Storage stub (0010 touches storage.buckets / storage.objects policies)
+await db.exec("create schema if not exists storage");
+await db.exec("create table storage.buckets (id text primary key, name text, public boolean default false)");
+await db.exec("create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text)");
 
 // ── Run the real files (all migrations, twice, to prove they are idempotent) ─
 const MIGRATIONS = [
@@ -47,6 +51,7 @@ const MIGRATIONS = [
   "0007_testimonials_admin_grants.sql",
   "0008_expenses.sql",
   "0009_content.sql",
+  "0010_reminders_receipts.sql",
 ];
 for (const file of MIGRATIONS) {
   await db.exec(read(file));

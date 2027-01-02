@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 type Expense = {
   id: string;
@@ -27,6 +28,7 @@ export function ExpensesClient() {
   const [category, setCategory] = useState("stock");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
+  const [receipt, setReceipt] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -52,6 +54,20 @@ export function ExpensesClient() {
   const add = async () => {
     setError("");
     setBusy(true);
+    let receiptPath: string | null = null;
+    if (receipt) {
+      const client = createClient();
+      const path = `expenses/${Date.now()}-${receipt.name.replace(/[^\w.-]/g, "_")}`;
+      const { error: upErr } = await client.storage.from("receipts").upload(path, receipt, {
+        contentType: receipt.type || "application/octet-stream",
+      });
+      if (upErr) {
+        setBusy(false);
+        setError(`Receipt upload failed: ${upErr.message}`);
+        return;
+      }
+      receiptPath = path;
+    }
     const res = await fetch("/api/admin/expenses", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -60,6 +76,7 @@ export function ExpensesClient() {
         category,
         description,
         amount_pence: Math.round(Number(amount || 0) * 100),
+        receipt_url: receiptPath,
       }),
     });
     const json = await res.json().catch(() => ({}));
@@ -70,6 +87,7 @@ export function ExpensesClient() {
     }
     setAmount("");
     setDescription("");
+    setReceipt(null);
     void load();
   };
 
@@ -78,6 +96,13 @@ export function ExpensesClient() {
     await fetch(`/api/admin/expenses/${id}`, { method: "DELETE" });
     setBusy(false);
     void load();
+  };
+
+  const viewReceipt = async (id: string) => {
+    const res = await fetch(`/api/admin/expenses/${id}/receipt`);
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.url) window.open(json.url, "_blank");
+    else setError(json.error ?? "No receipt on file.");
   };
 
   return (
@@ -115,6 +140,13 @@ export function ExpensesClient() {
             Add
           </button>
         </div>
+        <input
+          type="file"
+          accept="image/*,application/pdf"
+          onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
+          style={{ marginTop: "0.5rem", fontSize: "0.75rem" }}
+        />
+        {receipt && <p className="admin-small">Receipt attached: {receipt.name}</p>}
         {error && <p className="admin-error">{error}</p>}
       </div>
 
@@ -132,6 +164,11 @@ export function ExpensesClient() {
                 <td>{e.description ?? "—"}</td>
                 <td>{money(e.amount_pence)}</td>
                 <td>
+                  {e.receipt_url && (
+                    <button type="button" className="admin-mini" onClick={() => void viewReceipt(e.id)}>
+                      Receipt
+                    </button>
+                  )}
                   <button type="button" className="admin-mini" disabled={busy} onClick={() => remove(e.id)}>Delete</button>
                 </td>
               </tr>

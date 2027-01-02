@@ -1,67 +1,234 @@
+/* Contact page — methods are the design. One bold move: the contact rows set
+   at display scale; studio, hours, consultation card and quick answers stay
+   quiet around them. */
+
 .contact-page { min-height: 100svh; background: #1a2e1c; }
-.contact-hero { padding: 9rem 2rem 5rem; text-align: center; border-bottom: 1px solid rgba(245,222,200,0.06); }
-.contact-grid { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 1.35fr 1.25fr; gap: 5rem; padding: 5rem 2rem; }
-.contact-info { display: flex; flex-direction: column; gap: 2.5rem; }
-.booking-card {
-  background: rgba(245,222,200,0.04);
-  border: 1px solid rgba(245,222,200,0.08);
-  border-radius: 24px;
-  padding: 1.45rem;
-  min-height: 100%;
+
+.contact-hero {
+  padding: 8.5rem 2rem 4.5rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(245, 222, 200, 0.06);
+  animation: fadeUp 0.7s ease both;
 }
-.booking-image-wrap {
-  width: 78%;
-  margin: 0 auto 1.15rem;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(245,222,200,0.12);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.24);
-}
-.booking-image {
-  width: 100%;
-  display: block;
-  aspect-ratio: 5/4;
-  object-fit: cover;
-  object-position: center top;
-}
-.booking-btn {
-  width: 100%;
-  padding: 1rem;
-  font-family: var(--font-montserrat, 'Montserrat'), sans-serif;
-  font-size: 0.76rem;
-  letter-spacing: 0.18em;
+.contact-eyebrow {
+  font-size: 0.62rem;
+  letter-spacing: 0.28em;
   text-transform: uppercase;
-  background: #3D7A45;
-  color: white;
-  border: none;
-  border-radius: 100px;
-  cursor: pointer;
-  font-weight: 400;
-  transition: background 0.3s, transform 0.2s;
+  color: rgba(245, 222, 200, 0.3);
+  font-weight: 300;
+  margin-bottom: 1.2rem;
 }
-.booking-btn:hover { background: #2d5e34; transform: translateY(-1px); }
-.contact-note-card {
-  background: rgba(245,222,200,0.05);
-  border: 1px solid rgba(245,222,200,0.12);
-  border-radius: 20px;
-  padding: 1.4rem;
-}
-.contact-note-title {
-  font-family: var(--font-playfair, 'Playfair Display'), serif;
-  font-size: 1.45rem;
+.contact-title {
+  font-family: var(--font-playfair, "Playfair Display"), serif;
+  font-size: clamp(2rem, 5vw, 3.8rem);
   font-style: italic;
   font-weight: 400;
-  color: rgba(245,222,200,0.9);
-  margin-bottom: 0.8rem;
+  color: #f5dec8;
+  line-height: 1.15;
+  margin-bottom: 1rem;
 }
+.contact-lede {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: rgba(245, 222, 200, 0.45);
+  line-height: 1.9;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+/* ─── Scotland pop-up slot (dormant until POPUP is filled in) ─────────────── */
+
+.popup-band {
+  max-width: 1160px;
+  margin: 3rem auto -1.5rem;
+  padding: 1.6rem 2rem;
+  border-radius: 20px;
+  border: 1px solid rgba(61, 122, 69, 0.4);
+  background: rgba(61, 122, 69, 0.16);
+  text-align: center;
+}
+.popup-city {
+  font-family: var(--font-playfair, "Playfair Display"), serif;
+  font-style: italic;
+  font-size: 1.5rem;
+  color: #f5dec8;
+}
+.popup-dates {
+  font-family: var(--font-montserrat, "Montserrat"), sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245, 222, 200, 0.55);
+  margin: 0.45rem 0 0.8rem;
+}
+.popup-note {
+  font-size: 0.88rem;
+  font-weight: 300;
+  color: rgba(245, 222, 200, 0.7);
+}
+
+/* ─── Contact methods — the bold move ─────────────────────────────────────── */
+
+.contact-methods {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 3.5rem 2rem 3rem;
+}
+.method-row {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  column-gap: 2.5rem;
+  align-items: baseline;
+  padding: 1.7rem 1rem;
+  border-top: 1px solid rgba(245, 222, 200, 0.09);
+  text-decoration: none;
+  transition: background 0.25s;
+}
+.contact-methods .method-row:last-of-type { border-bottom: 1px solid rgba(245, 222, 200, 0.09); }
+.method-row:hover { background: rgba(245, 222, 200, 0.03); }
+.method-row:focus-visible {
+  outline: 2px solid rgba(245, 222, 200, 0.6);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.method-label {
+  font-family: var(--font-montserrat, "Montserrat"), sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(245, 222, 200, 0.38);
+}
+.method-value {
+  font-family: var(--font-playfair, "Playfair Display"), serif;
+  font-style: italic;
+  font-size: clamp(1.45rem, 3.6vw, 2.4rem);
+  font-weight: 400;
+  color: rgba(245, 222, 200, 0.82);
+  line-height: 1.2;
+  transition: color 0.25s;
+  word-break: break-word;
+}
+.method-row:hover .method-value { color: #f5dec8; }
+.method-job {
+  grid-column: 2;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 300;
+  color: rgba(245, 222, 200, 0.45);
+  line-height: 1.7;
+}
+.methods-note {
+  margin-top: 1.4rem;
+  font-size: 0.8rem;
+  font-weight: 300;
+  color: rgba(245, 222, 200, 0.35);
+  padding-left: 1rem;
+}
+
+/* ─── Studio + hours ──────────────────────────────────────────────────────── */
+
+.place-grid {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 3rem 2rem 3.5rem;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 4rem;
+  border-top: 1px solid rgba(245, 222, 200, 0.06);
+}
+.contact-h2 {
+  font-family: var(--font-playfair, "Playfair Display"), serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  color: rgba(245, 222, 200, 0.9);
+  margin-bottom: 1.1rem;
+}
+.place-intro {
+  font-size: 0.88rem;
+  font-weight: 300;
+  line-height: 1.85;
+  color: rgba(245, 222, 200, 0.55);
+  margin-bottom: 1rem;
+  max-width: 26rem;
+}
+.studio-address {
+  font-style: normal;
+  font-size: 1.02rem;
+  font-weight: 300;
+  line-height: 1.9;
+  color: rgba(245, 222, 200, 0.8);
+}
+.studio-link {
+  display: inline-block;
+  margin-top: 1.1rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(245, 222, 200, 0.62);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(245, 222, 200, 0.25);
+  transition: color 0.25s, text-decoration-color 0.25s;
+}
+.studio-link:hover { color: #f5dec8; text-decoration-color: rgba(245, 222, 200, 0.6); }
+.studio-link:focus-visible,
+.booking-btn:focus-visible {
+  outline: 2px solid rgba(245, 222, 200, 0.6);
+  outline-offset: 3px;
+}
+
+.hours-list { list-style: none; }
+.hours-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(245, 222, 200, 0.07);
+}
+.hours-row:last-child { border-bottom: 1px solid rgba(245, 222, 200, 0.07); }
+.hours-day {
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: rgba(245, 222, 200, 0.7);
+}
+.hours-time {
+  font-family: var(--font-playfair, "Playfair Display"), serif;
+  font-style: italic;
+  font-size: 1rem;
+  color: rgba(245, 222, 200, 0.85);
+}
+
+/* ─── Consultation band ───────────────────────────────────────────────────── */
+
+.consult-band {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 3.5rem 2rem;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 3rem;
+  align-items: start;
+  border-top: 1px solid rgba(245, 222, 200, 0.06);
+}
+.consult-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 222, 200, 0.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+}
+.consult-body { padding-top: 0.4rem; }
 .contact-note-text {
   font-size: 0.9rem;
   font-weight: 300;
   line-height: 1.85;
-  color: rgba(245,222,200,0.62);
+  color: rgba(245, 222, 200, 0.62);
+  max-width: 34rem;
 }
 .contact-note-list {
-  margin: 0.9rem 0 0.8rem 1.1rem;
+  margin: 1rem 0 1.2rem 1.1rem;
   display: grid;
   gap: 0.5rem;
 }
@@ -69,17 +236,18 @@
   font-size: 0.88rem;
   font-weight: 300;
   line-height: 1.75;
-  color: rgba(245,222,200,0.66);
+  color: rgba(245, 222, 200, 0.66);
 }
 .contact-fee-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem;
-  margin: 0.9rem 0;
+  margin: 0 0 1.2rem;
+  max-width: 24rem;
 }
 .contact-fee-chip {
-  border: 1px solid rgba(245,222,200,0.14);
-  background: rgba(245,222,200,0.03);
+  border: 1px solid rgba(245, 222, 200, 0.14);
+  background: rgba(245, 222, 200, 0.03);
   border-radius: 12px;
   padding: 0.7rem 0.9rem;
   text-align: center;
@@ -89,33 +257,103 @@
   font-size: 0.74rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(245,222,200,0.42);
+  color: rgba(245, 222, 200, 0.42);
   margin-bottom: 0.2rem;
 }
+.contact-fee-flag {
+  border-radius: 2px;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
 .contact-fee-value {
-  font-family: var(--font-playfair, 'Playfair Display'), serif;
+  font-family: var(--font-playfair, "Playfair Display"), serif;
   font-size: 1.12rem;
-  color: rgba(245,222,200,0.9);
+  color: rgba(245, 222, 200, 0.9);
 }
 .contact-note-highlight {
-  margin-top: 0.8rem;
+  margin-bottom: 1.5rem;
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
-  background: rgba(61,122,69,0.18);
-  border: 1px solid rgba(61,122,69,0.34);
-  color: rgba(245,222,200,0.92);
-  font-size: 0.9rem;
+  background: rgba(61, 122, 69, 0.18);
+  border: 1px solid rgba(61, 122, 69, 0.34);
+  color: rgba(245, 222, 200, 0.92);
+  font-size: 0.88rem;
   line-height: 1.75;
   font-weight: 300;
+  max-width: 34rem;
 }
-@media (max-width: 900px) {
-  .contact-grid { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 1.5rem; }
-  .booking-card { max-width: 500px; margin: 0 auto; }
-  .booking-image-wrap { width: 72%; }
-  .contact-fee-grid { grid-template-columns: 1fr; }
+.booking-btn {
+  display: inline-block;
+  padding: 1rem 2.6rem;
+  font-family: var(--font-montserrat, "Montserrat"), sans-serif;
+  font-size: 0.76rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: #3d7a45;
+  color: white;
+  border-radius: 100px;
+  text-decoration: none;
+  transition: background 0.3s, transform 0.2s;
+}
+.booking-btn:hover { background: #2d5e34; transform: translateY(-1px); }
+
+/* ─── Quick answers ───────────────────────────────────────────────────────── */
+
+.contact-qa {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 3.5rem 2rem 5.5rem;
+  border-top: 1px solid rgba(245, 222, 200, 0.06);
+}
+.contact-qa .contact-h2 { margin-bottom: 1.8rem; }
+.qa-item {
+  padding: 1.3rem 0;
+  border-top: 1px solid rgba(245, 222, 200, 0.07);
+}
+.qa-item:last-child { border-bottom: 1px solid rgba(245, 222, 200, 0.07); }
+.qa-q {
+  font-family: var(--font-montserrat, "Montserrat"), sans-serif;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: rgba(245, 222, 200, 0.88);
+  line-height: 1.6;
+  margin-bottom: 0.55rem;
+}
+.qa-a {
+  font-size: 0.88rem;
+  font-weight: 300;
+  line-height: 1.85;
+  color: rgba(245, 222, 200, 0.58);
 }
 
-/* ─── Port addition ──────────────────────────────────────────────────────── */
-/* The photo renders through <Image fill>, so the wrapper — not the <img> —
-   has to carry the aspect ratio. */
-.booking-image-wrap { position: relative; aspect-ratio: 5/4; }
+/* ─── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .contact-hero { padding: 7rem 1.5rem 3.5rem; }
+  .contact-methods { padding: 2.5rem 1.5rem 2rem; }
+  .method-row {
+    grid-template-columns: 1fr;
+    row-gap: 0.3rem;
+    padding: 1.3rem 0.5rem;
+  }
+  .method-job { grid-column: 1; }
+  .methods-note { padding-left: 0.5rem; }
+  .place-grid {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    padding: 2.5rem 1.5rem 3rem;
+  }
+  .consult-band {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 2.5rem 1.5rem;
+  }
+  .consult-photo { max-width: 420px; }
+  .contact-qa { padding: 2.5rem 1.5rem 4.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-hero { animation: none; }
+  .method-row, .method-value, .studio-link, .booking-btn { transition: none; }
+  .booking-btn:hover { transform: none; }
+}

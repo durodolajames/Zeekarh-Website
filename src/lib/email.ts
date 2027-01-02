@@ -61,15 +61,16 @@ const fmt = (iso: string) =>
     hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Europe/London",
   }).format(new Date(iso));
 
-const money = (pence: number) => `£${(pence / 100).toFixed(pence % 100 ? 2 : 0)}`;
+const money = (pence?: number) => `£${((pence ?? 0) / 100).toFixed((pence ?? 0) % 100 ? 2 : 0)}`;
 
 export type BookingEmail = {
   email: string;
   reference: string;
   title: string;
   when: string;
-  pricePence: number;
-  depositPence: number;
+  /** Reminders skip the money rows — these are optional for that template. */
+  pricePence?: number;
+  depositPence?: number;
   balancePence: number;
   checkoutUrl?: string | null;
 };
@@ -130,6 +131,43 @@ export function bookingUpdatedEmail(b: BookingEmail) {
          ${row("Balance due at appointment", money(b.balancePence))}
        </table>
        <p>Your deposit carries over to the new time.</p>`
+    )
+  );
+}
+
+/** 24-hour appointment reminder (daily cron, once per booking). */
+export function bookingReminderEmail(b: BookingEmail) {
+  return send(
+    b.email,
+    `Tomorrow: your Zeekarh appointment — ${b.reference}`,
+    shell(
+      "See you tomorrow.",
+      `<p>A friendly reminder about your appointment:</p>
+       <table style="width:100%;border-collapse:collapse;margin:14px 0">
+         ${row("Treatment", b.title)}
+         ${row("When", fmt(b.when) + " (Leeds time)")}
+         ${row("Reference", b.reference)}
+         ${row("Balance due at appointment", money(b.balancePence))}
+       </table>
+       <p>Need to change something? At least 24 hours' notice, please — reply to this email or WhatsApp us.</p>`
+    )
+  );
+}
+
+/** Booking cancelled (by the client from the manage page, or by the owner). */
+export function bookingCancelledEmail(b: BookingEmail) {
+  return send(
+    b.email,
+    `Booking cancelled — ${b.reference}`,
+    shell(
+      "Booking cancelled.",
+      `<p>This appointment has been cancelled:</p>
+       <table style="width:100%;border-collapse:collapse;margin:14px 0">
+         ${row("Treatment", b.title)}
+         ${row("Was booked for", fmt(b.when) + " (Leeds time)")}
+         ${row("Reference", b.reference)}
+       </table>
+       <p>If any deposit was paid it will be refunded per our cancellation policy. Want to rebook? We'd love to see you — choose a new time any time.</p>`
     )
   );
 }

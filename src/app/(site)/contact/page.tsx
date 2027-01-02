@@ -1,125 +1,183 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { AnimBlock } from "@/components/motion/AnimBlock";
 import { SITE } from "@/data/site";
 import { CONSULTATION } from "@/data/home";
+import { FAQS } from "@/data/faqs";
 import "@/components/contact/contact.css";
 
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Book your consultation and start your skincare journey with Zeekarh Cosmetics.",
+    "WhatsApp, email or DM Zeekarh Cosmetics about treatments and consultations — replies within 24 hours. Studio in Pudsey, Leeds.",
   alternates: { canonical: "/contact" },
   openGraph: { title: "Contact | Zeekarh Cosmetics", url: "/contact" },
 };
 
+/**
+ * Scotland pop-up. Renders nothing while null; when the pop-up is approved,
+ * fill it in (see the BY Scalp Acuity blueprint: sealed date range + city +
+ * deposit policy line).
+ */
+const POPUP: { city: string; dates: string; note: string } | null = null;
+
+/** The four questions that actually block people from reaching out. */
+const QUICK_ANSWERS = FAQS.slice(0, 4);
+
 export default function ContactPage() {
   return (
     <div className="contact-page">
-      <div className="contact-hero" style={{ animation: "fadeUp 0.7s ease both" }}>
-        <p
-          style={{
-            fontSize: "0.62rem",
-            letterSpacing: "0.28em",
-            textTransform: "uppercase",
-            color: "rgba(245,222,200,0.3)",
-            fontWeight: 300,
-            marginBottom: "1.2rem",
-          }}
-        >
-          Get in touch
-        </p>
-        <h1
-          style={{
-            fontFamily: "var(--font-playfair, 'Playfair Display'), serif",
-            fontSize: "clamp(2rem,5vw,3.8rem)",
-            fontStyle: "italic",
-            fontWeight: 400,
-            color: "#F5DEC8",
-            lineHeight: 1.15,
-            marginBottom: "1rem",
-          }}
-        >
-          Begin your skin journey.
-        </h1>
-        <p
-          style={{
-            fontSize: "0.85rem",
-            fontWeight: 300,
-            color: "rgba(245,222,200,0.4)",
-            lineHeight: 1.9,
-            maxWidth: 460,
-            margin: "0 auto",
-          }}
-        >
-          Book a consultation or reach out with any questions — we&rsquo;re here to help you find the right path to your
-          skin goals.
+      <div className="contact-hero">
+        <p className="contact-eyebrow">Get in touch</p>
+        <h1 className="contact-title">Begin your skin journey.</h1>
+        <p className="contact-lede">
+          Ask us anything about your skin — or skip straight to booking.
         </p>
       </div>
 
-      <div className="contact-grid">
-        <AnimBlock>
-          <div className="contact-info">
-            <div className="contact-note-card">
-              <h2 className="contact-note-title">Please Read Before Booking</h2>
-              <p className="contact-note-text">
-                This is a virtual skincare consultation, so kindly ensure you&rsquo;re in a quiet space with good lighting
-                for the best experience.
-              </p>
+      {POPUP && (
+        <div className="popup-band">
+          <p className="popup-city">{POPUP.city}</p>
+          <p className="popup-dates">{POPUP.dates}</p>
+          <p className="popup-note">{POPUP.note}</p>
+        </div>
+      )}
 
-              <p className="contact-note-text" style={{ marginTop: "0.8rem" }}>The consultation includes:</p>
-              <ul className="contact-note-list">
-                <li>A comprehensive skin analysis</li>
-                <li>An 8-month personalized skincare routine/guide</li>
-                <li>Product recommendations tailored to your skin type, concerns, and budget</li>
-                <li>Guidance on where to purchase the right products</li>
-              </ul>
+      <AnimBlock>
+        <section className="contact-methods" aria-label="Contact methods">
+          <a className="method-row" href={`mailto:${SITE.email}`}>
+            <span className="method-label">Email</span>
+            <span className="method-value">{SITE.email}</span>
+            <span className="method-job">Bookings, orders and collaborations.</span>
+          </a>
+          <a
+            className="method-row"
+            href={SITE.social.whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="method-label">WhatsApp</span>
+            <span className="method-value">+44 7901 714126</span>
+            <span className="method-job">
+              Quick questions, fastest reply. Or call {SITE.phoneDisplay}.
+            </span>
+          </a>
+          <a
+            className="method-row"
+            href={SITE.social.instagram.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="method-label">Instagram</span>
+            <span className="method-value">@zeekarhcosmetics</span>
+            <span className="method-job">DMs open — recent results and skin journeys.</span>
+          </a>
+          <p className="methods-note">We reply within 24 hours, Monday to Saturday.</p>
+        </section>
+      </AnimBlock>
 
-              <p className="contact-note-text" style={{ marginTop: "0.8rem" }}>Consultation Fee:</p>
-              <div className="contact-fee-grid">
-                {CONSULTATION.pricing.map((p) => (
-                  <div key={p.label} className="contact-fee-chip">
-                    <span className="contact-fee-country">
-                      {/* Local SVG flags: the old emoji flags render as "GB"/"US" letters on Windows. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/images/flag-${p.code}.svg`}
-                        alt=""
-                        width={20}
-                        height={10}
-                        style={{ borderRadius: 2, verticalAlign: "-1px", marginRight: 6 }}
-                      />
-                      {p.label}
-                    </span>
-                    <span className="contact-fee-value">{p.val}</span>
-                  </div>
-                ))}
-              </div>
-
-              <p className="contact-note-highlight">
-                ✨ If you decide to book an in-clinic treatment afterwards, £20 from your consultation fee will be
-                credited towards your treatment.
-              </p>
-              <p className="contact-note-text" style={{ marginTop: "0.9rem" }}>
-                To get the most out of your session, please have a list or clear photos of all the skincare products
-                you&rsquo;re currently using.
-              </p>
-            </div>
-          </div>
-        </AnimBlock>
-
-        <AnimBlock delay="d2">
-          <div className="booking-card">
-            <div className="booking-image-wrap">
-              <Image src="/images/about_zeekarh.jpeg" alt="Zee - Lead Aesthetician" fill sizes="(max-width: 900px) 300px, 30vw" />
-            </div>
-            {/* Fresha until the in-house /book wizard replaces it in Phase 2. */}
-            <a className="booking-btn" href={SITE.freshaUrl} target="_blank" rel="noopener noreferrer">
-              Book now
+      <AnimBlock delay="d1">
+        <section className="place-grid">
+          <div className="place-studio">
+            <h2 className="contact-h2">The studio</h2>
+            <p className="place-intro">
+              Virtual consultations happen online. In-clinic treatments happen here:
+            </p>
+            <address className="studio-address">
+              {SITE.address.line1}
+              <br />
+              {SITE.address.line2}
+              <br />
+              {SITE.address.line3}
+            </address>
+            <a
+              className="studio-link"
+              href={SITE.address.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get directions
             </a>
           </div>
-        </AnimBlock>
-      </div>
+          <div className="place-hours">
+            <h2 className="contact-h2">Opening hours</h2>
+            <ul className="hours-list">
+              {SITE.hours.map((h) => (
+                <li key={h.day} className="hours-row">
+                  <span className="hours-day">{h.day}</span>
+                  <span className="hours-time">{h.hours}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </AnimBlock>
+
+      <AnimBlock delay="d1">
+        <section className="consult-band">
+          <div className="consult-photo">
+            <Image
+              src="/images/about_zeekarh.jpeg"
+              alt="Zee - Lead Aesthetician"
+              fill
+              sizes="(max-width: 900px) 100vw, 380px"
+            />
+          </div>
+          <div className="consult-body">
+            <h2 className="contact-h2">Not sure where to start?</h2>
+            <p className="contact-note-text">
+              Start with a consultation — a deep dive into your skin, health and history
+              that ends in a plan you can actually follow.
+            </p>
+            <ul className="contact-note-list">
+              {CONSULTATION.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <div className="contact-fee-grid">
+              {CONSULTATION.pricing.map((p) => (
+                <div key={p.label} className="contact-fee-chip">
+                  <span className="contact-fee-country">
+                    {/* Local SVG flags: the old emoji flags render as "GB"/"US" letters on Windows. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/images/flag-${p.code}.svg`}
+                      alt=""
+                      width={20}
+                      height={10}
+                      className="contact-fee-flag"
+                    />
+                    {p.label}
+                  </span>
+                  <span className="contact-fee-value">{p.val}</span>
+                </div>
+              ))}
+            </div>
+            <p className="contact-note-highlight">
+              £20 from your consultation fee is credited towards your first in-clinic
+              treatment.
+            </p>
+            <Link className="booking-btn" href="/book">
+              Book a consultation
+            </Link>
+          </div>
+        </section>
+      </AnimBlock>
+
+      <AnimBlock delay="d1">
+        <section className="contact-qa" aria-label="Quick answers">
+          <h2 className="contact-h2">Quick answers</h2>
+          <div className="qa-list">
+            {QUICK_ANSWERS.map((f) => (
+              <div key={f.q} className="qa-item">
+                <p className="qa-q">{f.q}</p>
+                <p className="qa-a">{f.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </AnimBlock>
     </div>
   );
 }
