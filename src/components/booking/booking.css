@@ -377,7 +377,7 @@ a.bk-submit { text-decoration: none; }
   .bk-pane, .bk-cat-menu, .book-hero-inner,
   .bk-bar-fill, .bk-hold-bar span,
   .bk-step-num, .bk-pill, .bk-slot, .bk-chip, .bk-cal-cell,
-  .bk-consult, .bk-svc, .bk-btn-next, .bk-submit, .bk-danger,
+  .bk-consult, .bk-svc, .bk-submit, .bk-danger,
   .bk-cat-all, .bk-field input, .bk-field textarea {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
