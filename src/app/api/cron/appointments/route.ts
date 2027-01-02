@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import { bookingReminderEmail, checkinReviewEmail } from "@/lib/email";
+import { bookingReminderEmail, thanksReviewEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +84,10 @@ export async function GET(request: Request) {
     }
   }
 
-  // ── 3. 14-day check-in + review request for completed treatments ─────────
+  // ── 3. Same-day "thanks for coming + review request" for completed treatments
+  //    (catches bookings marked complete in the last 24 hours; once-only via
+  //    review_sent_at). The 14-day check-in is on hold — skincare doesn't need
+  //    the piercing-style healing check-in.
   const reviewUrl = (await supabase
     .from("business_settings")
     .select("value")
@@ -92,18 +95,16 @@ export async function GET(request: Request) {
     .maybeSingle<{ value: string }>()
     .then((r) => (r.data?.value as string | undefined)?.trim())) ?? null;
 
-  const windowStart = new Date(now.getTime() - 16 * 24 * 3_600_000).toISOString();
-  const windowEnd = new Date(now.getTime() - 13 * 24 * 3_600_000).toISOString();
+  const dayStart = new Date(now.getTime() - 24 * 3_600_000).toISOString();
   const { data: checkins, error: checkinErr } = await supabase
     .from("bookings")
     .select(
-      `id, reference, scheduled_at, balance_pence, checkin_sent_at,
+      `id, reference, scheduled_at, balance_pence, review_sent_at,
        clients ( email ), services ( name )`
     )
     .eq("status", "completed")
-    .is("checkin_sent_at", null)
-    .gte("scheduled_at", windowStart)
-    .lte("scheduled_at", windowEnd);
+    .is("review_sent_at", null)
+    .gte("updated_at", dayStart);
   if (checkinErr) return NextResponse.json({ error: checkinErr.message }, { status: 500 });
 
   let checkinsSent = 0;
@@ -118,7 +119,7 @@ export async function GET(request: Request) {
     };
     const email = row.clients?.[0]?.email ?? null;
     if (!email) continue;
-    const sent = await checkinReviewEmail({
+    const sent = await thanksReviewEmail({
       email,
       reference: row.reference,
       title: row.services?.[0]?.name ?? "Your treatment",
@@ -127,7 +128,7 @@ export async function GET(request: Request) {
       reviewUrl: reviewUrl,
     });
     if (sent) {
-      await supabase.from("bookings").update({ checkin_sent_at: now.toISOString() }).eq("id", row.id);
+      await supabase.from("bookings").update({ review_sent_at: now.toISOString() }).eq("id", row.id);
       checkinsSent += 1;
     }
   }

@@ -72,6 +72,11 @@
 }
 .svcs-start-head p { margin: 0; color: #5c6e58; font-size: 0.875rem; font-weight: 300; max-width: 52ch; }
 .svcs-consult-grid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; }
+/* Side by side only once there's room — stacked below 700px so the cards
+   never squeeze below their content width (that squeeze was the overflow). */
+@media (min-width: 700px) {
+  .svcs-consult-grid { grid-template-columns: 1fr 1fr; }
+}
 .svcs-consult-card {
   background: #fffdf9; border: 1px solid rgba(34, 48, 31, 0.07); border-radius: 18px;
   overflow: hidden; display: flex; flex-direction: column; text-decoration: none;
@@ -80,7 +85,7 @@
   min-width: 0;
 }
 .svcs-consult-card:hover { box-shadow: 0 18px 50px rgba(26, 46, 28, 0.12); transform: translateY(-2px); }
-.svcs-consult-photo { position: relative; aspect-ratio: 16 / 6; }
+.svcs-consult-photo { position: relative; aspect-ratio: 16 / 7; }
 .svcs-consult-photo img { object-fit: cover; object-position: 50% 28%; }
 .svcs-consult-body { padding: 1.2rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.55rem; }
 .svcs-consult-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }

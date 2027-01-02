@@ -172,25 +172,25 @@ export function bookingCancelledEmail(b: BookingEmail) {
   );
 }
 
-/** 14-day post-treatment check-in with a review request (daily cron, once). */
-export function checkinReviewEmail(b: BookingEmail & { reviewUrl?: string | null }) {
+/** Same-day "thanks for coming + review request" (sent when a booking is marked completed). */
+export function thanksReviewEmail(b: BookingEmail & { reviewUrl?: string | null }) {
   return send(
     b.email,
-    `Two weeks on — how's your skin? — ${b.reference}`,
+    `Thanks for coming — ${b.reference}`,
     shell(
-      "Two weeks on.",
-      `<p>It's been two weeks since your <strong>${b.title}</strong> (${fmt(b.when)}). Skin keeps improving for weeks after a treatment — keep following your routine and don't judge results too early.</p>
+      "Thanks for coming!",
+      `<p>Thank you for your <strong>${b.title}</strong> today — it was a pleasure having you at the studio.</p>
        <table style="width:100%;border-collapse:collapse;margin:14px 0">
          ${row("Reference", b.reference)}
-         ${row("Balance due at appointment", money(b.balancePence))}
        </table>
+       <p>Follow your aftercare advice and give the products time to work — results build over the coming days and weeks.</p>
        ${
          b.reviewUrl
-           ? `<p style="margin:18px 0">If you loved your result, it would mean the world if you left us a review:</p>
+           ? `<p style="margin:18px 0">If you enjoyed your visit, we'd love it if you left us a review:</p>
               <p style="margin:18px 0"><a href="${b.reviewUrl}" style="background:#3D7A45;color:#fff;padding:12px 26px;border-radius:100px;text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-family:Arial,sans-serif">Leave a Google review</a></p>`
            : ""
        }
-       <p>Any unusual redness, irritation or questions? Reply to this email or WhatsApp us — send photos if you can.</p>`
+       <p>Any questions at all? Reply to this email or WhatsApp us — send photos if you can.</p>`
     )
   );
 }
